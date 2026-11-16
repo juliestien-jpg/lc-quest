@@ -43,7 +43,7 @@
 
 <script src="../vendor/phaser.min.js"></script>
 <script type="module">
-import { generateTextures, renderTerrain, renderBackground, setArtScale } from '../src/art/index.js';
+import { generateTextures, ensureWorldArt, renderTerrain, renderBackground, setArtScale } from '../src/art/index.js';
 
 // ?hd=2 : rendu HD (D10), a appeler avant toute generation
 const HD = Math.min(2, Math.max(1, +(new URLSearchParams(location.search).get('hd') || 1) || 1));
@@ -54,6 +54,12 @@ function showErr(m) { errs.style.display = 'block'; errs.textContent += m + '\n'
 window.addEventListener('error', (e) => showErr('Erreur : ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')\n' + ((e.error && e.error.stack) || '').split('\n').slice(0, 6).join('\n')));
 window.addEventListener('unhandledrejection', (e) => showErr('Promesse rejetee : ' + (e.reason && e.reason.stack || e.reason)));
 
+const WORLDS = ['w2', 'w3', 'w4', 'w5', 'w6', 'w7']; // charges a la demande (D12)
+const ENEMIES = {
+  w1: ['amorce', 'bulle', 'plasmide'], w2: ['poussiere', 'reflet', 'lentille'], w3: ['givron', 'flocon', 'tube-orphelin'],
+  w4: ['bouchon', 'codebarre', 'rack'], w5: ['doublon', 'notif', 'horloge'], w6: ['puceron', 'poisson', 'escargot'], w7: ['tableur', 'postit', 'classeur'],
+};
+const loaded = ['w1'];
 const ADDONS = ['eln', 'photobank', 'logger', 'lsm', 'scheduler', 'plants'];
 const SKIP = new Set(['__DEFAULT', '__MISSING', '__WHITE', '__NORMAL']);
 
@@ -66,7 +72,7 @@ class GalleryScene extends Phaser.Scene {
   }
   create() {
     window.__scene = this;
-    run(this);
+    run(this).catch((e) => showErr('run : ' + (e.stack || e)));
   }
 }
 
@@ -106,6 +112,7 @@ function testGrid() {
   set(4, 15, 18, '#'); set(5, 15, 18, '#');
   set(5, 36, 37, '#');
   set(5, 9, 12, '~'); set(8, 23, 27, '~'); // plateformes floues (D11)
+  set(3, 0, 6, 'i'); set(4, 0, 6, 'i'); set(2, 1, 3, 'i'); // glace (D12) : bloc plein, dessus givre
   return g.map((r) => r.join(''));
 }
 
@@ -134,7 +141,9 @@ function preview(scene, themeId, withSprites) {
       const k = f.logicalScale || 1;
       x.drawImage(tex.getSourceImage(), f.cutX, f.cutY, f.cutWidth * k, f.cutHeight * k, px - f.cutWidth * ox, py - f.cutHeight * oy, f.cutWidth, f.cutHeight);
     };
-    const w2 = themeId.endsWith('w2');
+    const wid = themeId.replace('micro-', '');
+    const micro = themeId.startsWith('micro-');
+    const en = micro ? ['bacterie', 'virus', 'plasmide'] : (ENEMIES[wid] || ENEMIES.w1);
     const T = 64;
     spr('lumi', 'run-1', 6 * T + 32, 7 * T, 0.5, 1);
     spr('lumi', 'idle-0', 2 * T, 10 * T, 0.5, 1);
@@ -150,21 +159,20 @@ function preview(scene, themeId, withSprites) {
     spr('hotplate', 'cold', 26 * T, 9 * T, 0, 0);
     spr('fragile', undefined, 19 * T, 9 * T, 0, 0);
     spr('band', undefined, 12 * T, 8 * T, 0, 0);
-    if (w2) {
-      spr('poussiere', 'walk-0', 33 * T, 10 * T, 0.5, 1);
-      spr('poussiere', 'stun', 35 * T, 10 * T, 0.5, 1);
-      spr('reflet', 'float-0', 10 * T + 20, 4 * T, 0.5, 0.5);
-      spr('reflet', 'float-1', 14 * T, 3 * T, 0.5, 0.5);
-      spr('lentille', 'roll', 31 * T + 32, 10 * T - 36, 0.5, 0.5);
-      spr('beam', 'fire', 30 * T + 32, 0, 0.5, 0);
-      spr('beam', 'warn', 2 * T - 10, 0, 0.5, 0);
-    } else {
-      spr('amorce', 'walk-0', 33 * T, 10 * T, 0.5, 1);
-      spr('bacterie', 'walk-1', 35 * T, 10 * T, 0.5, 1);
-      spr('bulle', 'float-0', 10 * T, 5 * T, 0.5, 0.5);
-      spr('virus', 'float-1', 13 * T, 5 * T, 0.5, 0.5);
-      spr('plasmide', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5);
+    spr(en[0], 'walk-0', 33 * T, 10 * T, 0.5, 1);
+    spr(en[0], 'stun', 35 * T, 10 * T, 0.5, 1);
+    spr(en[1], 'float-0', 10 * T + 20, 4 * T, 0.5, 0.5);
+    spr(en[1], 'float-1', 14 * T, 3 * T, 0.5, 0.5);
+    spr(en[2], 'roll', 31 * T + 32, 10 * T - 36, 0.5, 0.5);
+    spr('beam', 'fire', 30 * T + 32, 0, 0.5, 0);
+    spr('beam', 'warn', 2 * T - 10, 0, 0.5, 0);
+    // tuiles speciales communes (D12), en haut de l'apercu
+    let tx = 8;
+    for (const [k, f, ox, oy] of [['vent', 'vent-0', 0, 0], ['vent', 'vent-1', 0, 0], ['conveyor', 'run-0', 0, 0], ['rotor', undefined, 0, 0.5], ['door', 'closed', 0, 0], ['door', 'open', 0, 0], ['reader', 'off', 0, 0], ['reader', 'on', 0, 0], ['agenda', 'slot1', 0, 0], ['agenda', 'slot2', 0, 0], ['tramp', 'idle', 0, 0], ['crumble', 'idle', 0, 0]]) {
+      spr(k, f, tx * T, T, ox, oy);
+      tx += k === 'rotor' ? 2 : 1;
     }
+    for (let i = 0; i < 3; i++) { spr('water', 'surface-' + (i % 2), (12 + i) * T, 10 * T, 0, 0); spr('water', 'body', (12 + i) * T, 11 * T, 0, 0); } // dans le trou du sol
     spr('goal', undefined, 38 * T, 10 * T, 0.5, 1);
     spr('heart', 'full', 8 * T, 3 * T, 0.5, 0.5);
     spr('lamelle', undefined, 8 * T + 40, 6 * T, 0.5, 0.5);
@@ -172,14 +180,21 @@ function preview(scene, themeId, withSprites) {
   return { canvas: c, tb, tt, chunks: chunks.length };
 }
 
-function run(scene) {
+async function run(scene) {
   const out = document.getElementById('out');
   out.textContent = '';
   const stat = document.getElementById('stat');
   const t0 = performance.now();
   try { generateTextures(scene); } catch (e) { showErr('generateTextures : ' + (e.stack || e)); }
   const dt = performance.now() - t0;
-  stat.textContent = 'HD x' + HD + ' | generateTextures : ' + dt.toFixed(0) + ' ms';
+  const times = [];
+  for (const id of WORLDS) {
+    const tw = performance.now();
+    let ok = false;
+    try { ok = await ensureWorldArt(scene, id); } catch (e) { showErr('ensureWorldArt ' + id + ' : ' + (e.stack || e)); }
+    if (ok) { loaded.push(id); times.push(id + ' ' + (performance.now() - tw).toFixed(0) + ' ms'); } else times.push(id + ' absent');
+  }
+  stat.textContent = 'HD x' + HD + ' | generateTextures : ' + dt.toFixed(0) + ' ms | ensureWorldArt : ' + times.join(', ');
   document.getElementById('regen').onclick = () => { const a = performance.now(); generateTextures(scene); stat.textContent = 'HD x' + HD + ' | generateTextures (2e passe) : ' + (performance.now() - a).toFixed(0) + ' ms'; };
 
   const keys = scene.textures.getTextureKeys().filter((k) => !SKIP.has(k));
@@ -191,7 +206,7 @@ function run(scene) {
   const only = qs.get('only') ? qs.get('only').split(',') : null; // ?only=lumi,coin&zoom=3
   const zoom = +(qs.get('zoom') || 1);
   // Apercus du terrain et des fonds
-  for (const [id, label] of only ? [] : [['w1', 'Terrain + fond : w1'], ['micro-w1', 'Terrain + fond : micro-w1'], ['w2', 'Terrain + fond : w2 (avec ~ plateformes floues)'], ['micro-w2', 'Terrain + fond : micro-w2 (avec ~ plateformes floues)']]) {
+  for (const [id, label] of only ? [] : loaded.flatMap((w) => [[w, 'Terrain + fond : ' + w + ' (glace i, tuiles speciales, ennemis)'], ['micro-' + w, 'Terrain + fond : micro-' + w]])) {
     add('prev-' + id, id);
     out.append(el('h2', { id: 'prev-' + id, textContent: label }));
     try {

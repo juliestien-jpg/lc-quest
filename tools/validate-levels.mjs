@@ -9,9 +9,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const levelsDir = join(root, 'data', 'levels');
 const balance = JSON.parse(readFileSync(join(root, 'data', 'balance.json'), 'utf8'));
 
-const LEGEND = new Set('.#=~^oSZCPFKabpMHhx+'.split(''));
-const SOLID = new Set('#xh'.split(''));
-const SUPPORT = new Set('#=hx'.split(''));
+// D2 + D11 + D12 (glace i, évent v, convoyeurs < >, centrifugeuse O, porte D, lecteur R, agenda 1 2, eau w, tremplin t, pile c)
+const LEGEND = new Set('.#=~^oSZCPFKabpMHhx+ivO<>DR12wtc'.split(''));
+const SOLID = new Set('#xhi<>D12tc'.split(''));
+const SUPPORT = new Set('#=hxi<>12tc'.split(''));
+const BOSSES = ['thermo', 'objectif', 'congelo', 'automate', 'sequenceur', 'plante', 'desordre'];
 const MICRO_FORBIDDEN = ['C', 'P', 'F', 'K'];
 const COINS = { level: 100, boss: 20, bonus: 50 };
 const REQUIRED = ['id', 'world', 'type', 'theme', 'microTheme', 'music', 'parTimeSec', 'normal', 'micro'];
@@ -73,7 +75,7 @@ function validate(file) {
   // Champ boss (D11)
   if (lv.boss !== undefined) {
     if (lv.type !== 'boss') err('champ "boss" reserve aux niveaux de type boss');
-    else if (!['thermo', 'objectif'].includes(lv.boss)) err(`boss inconnu : ${lv.boss} (thermo | objectif)`);
+    else if (!BOSSES.includes(lv.boss)) err(`boss inconnu : ${lv.boss} (${BOSSES.join(' | ')})`);
   }
 
   // Chambres noires (D11)
@@ -185,7 +187,31 @@ function validate(file) {
     const m = /^(\d+),(\d+)$/.exec(key);
     if (!m) { err(`platforms : cle invalide "${key}"`); continue; }
     const ch = at(normal, +m[1], +m[2]), ch2 = at(micro, +m[1], +m[2]);
-    if (!'MH'.includes(ch) && !'MH'.includes(ch2)) err(`platforms : "${key}" ne pointe pas sur un M/H`);
+    if (!'MHO'.includes(ch) && !'MHO'.includes(ch2)) err(`platforms : "${key}" ne pointe pas sur un M/H/O`);
+  }
+
+  // Mécaniques D12
+  for (const [name, rows] of [['normal', normal], ['micro', micro]]) {
+    // Évent : posé sur un sol, au moins 3 cases libres au-dessus
+    for (const [x, y] of find(rows, 'v')) {
+      if (!SUPPORT.has(at(rows, x, y + 1))) warn(`v ${name} (${x},${y}) : event pas pose sur un sol`);
+      let free = 0;
+      for (let k = 1; k <= 8 && !SOLID.has(at(rows, x, y - k)) && y - k >= 0; k++) free++;
+      if (free < 3) warn(`v ${name} (${x},${y}) : colonne d'air de moins de 3 cases`);
+    }
+    // Porte : un lecteur R a 16 colonnes ou moins, dans la meme couche
+    const readers = find(rows, 'R');
+    for (const [x, y] of find(rows, 'D')) {
+      if (!readers.some(([rx]) => Math.abs(rx - x) <= 16)) err(`D ${name} (${x},${y}) : aucun lecteur R a 16 colonnes ou moins`);
+    }
+    // Centrifugeuse : cercle de rayon r autour du centre, dans les bornes
+    for (const [x, y] of find(rows, 'O')) {
+      const r = (platforms[`${x},${y}`]?.rangeTiles) ?? 2;
+      if (x - r < 0 || x + r + 1 >= W || y - r < 0 || y + r >= H) err(`O ${name} (${x},${y}) : cercle de rayon ${r} hors du niveau`);
+    }
+    // Eau : au moins une case de surface libre au-dessus d'une zone d'eau
+    const water = find(rows, 'w');
+    if (water.length && !water.some(([x, y]) => at(rows, x, y - 1) === '.')) warn(`w ${name} : aucune surface libre pour sortir de l'eau`);
   }
 
   const enemies = {};

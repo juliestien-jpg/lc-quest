@@ -1,5 +1,5 @@
 import { G, worldById } from '../core/state.js';
-import { getBackground } from '../core/artcache.js';
+import { getBackground, isWorldReady, ensureWorld } from '../core/artcache.js';
 import { t, onLangChange, formatTime } from '../core/i18n.js';
 import { sound } from '../core/sound.js';
 import { isLevelUnlocked, levelRecord, levelKind } from '../rules/progression.js';
@@ -28,6 +28,16 @@ export default class WorldScene extends Phaser.Scene {
   create() {
     setupCamera(this);
     const width = GAME_WIDTH;
+    // Textures du monde (décor, ennemis, boss) créées à la demande (D12), puis on relance la scène.
+    if (!isWorldReady(this.worldId)) {
+      this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1e3440).setOrigin(0);
+      text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, t('common.loading'), { size: 30, color: COLORS.paper });
+      this.time.delayedCall(30, async () => {
+        await ensureWorld(this, this.worldId);
+        this.scene.restart({ world: this.worldId, level: this.focusLevel });
+      });
+      return;
+    }
     this.cameras.main.fadeIn(300, 30, 52, 64);
     sound.music('map');
     const world = worldById(this.worldId);

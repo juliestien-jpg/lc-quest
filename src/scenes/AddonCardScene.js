@@ -41,10 +41,15 @@ export default class AddonCardScene extends Phaser.Scene {
     text(this, width / 2, 530, grail ? t('grail.card') : t(`addon.${addon}.card`), { size: 22, bold: false, wrap: 900 });
     text(this, width / 2, 610, t('addon.added'), { size: 20, color: '#1e5f74' });
 
-    const cont = button(this, width / 2, height - 46, t('addon.continue'), () => goTo(this, 'World', { world: worldId }), { icon: 'play', width: 320, height: 72 });
+    // Le Graal mène à la fin du jeu ; une icône d'add-on ramène au monde.
+    const cont = button(this, width / 2, height - 46, t('addon.continue'), () => (grail ? goTo(this, 'Ending') : goTo(this, 'World', { world: worldId })), {
+      icon: 'play',
+      width: 320,
+      height: 72,
+    });
     this.nav = new MenuNav(this, [cont]);
     this.nav.focus(0, false);
     grainOverlay(this);
-    sound.sfx('addon');
+    sound.sfx(grail ? 'grail' : 'addon');
   }
 }

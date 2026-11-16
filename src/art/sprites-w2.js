@@ -1,4 +1,4 @@
-// Ennemis, boss et rayon du monde 2 (Imagerie & microscopie) : poussiere, reflet, lentille, objectif, beam.
+// Ennemis et boss du monde 2 (Imagerie & microscopie) : poussiere, reflet, lentille, objectif. Le rayon `beam` est commun (tiles.js).
 // Tailles, frames et origines : docs/decisions.md, D11.
 import {
   INK, GOLD, DANGER, hash2, cutGroup, rrect, circle, ellipse, poly, lin, rad, star, atlas, alpha, mix,
@@ -379,68 +379,9 @@ function objectifFrame(c, name) {
   }
 }
 
-// ---------------- Rayon de lumière (96x720, origine 0.5,0) ----------------
-function beamFrame(c, name) {
-  const cx = 48;
-  if (name === 'warn') {
-    // emprise future : cadre très pâle pointillé + trait fin pointillé au centre
-    c.setLineDash([12, 12]);
-    c.strokeStyle = 'rgba(255,255,255,0.28)';
-    c.lineWidth = 2;
-    c.strokeRect(17, 1, 62, 718);
-    c.strokeStyle = 'rgba(255,255,255,0.8)';
-    c.lineWidth = 7;
-    c.beginPath();
-    c.moveTo(cx, 0); c.lineTo(cx, 720);
-    c.stroke();
-    c.strokeStyle = '#ff4a30';
-    c.lineWidth = 3.6;
-    c.beginPath();
-    c.moveTo(cx, 0); c.lineTo(cx, 720);
-    c.stroke();
-    c.setLineDash([]);
-    // flèches vers le bas le long du trait
-    c.fillStyle = '#ff4a30';
-    c.strokeStyle = '#fff';
-    c.lineWidth = 1.4;
-    for (let y = 60; y < 720; y += 150) {
-      c.beginPath();
-      poly(c, [[cx - 7, y], [cx + 7, y], [cx, y + 11]]);
-      c.fill();
-      c.stroke();
-    }
-    return;
-  }
-  // fire : colonne de lumière pleine, bords vifs et crénelés
-  c.fillStyle = lin(c, 0, 0, 96, 0, [[0, 'rgba(255,170,60,0)'], [0.14, 'rgba(255,170,60,0.35)'], [0.5, 'rgba(255,170,60,0.15)'], [0.86, 'rgba(255,170,60,0.35)'], [1, 'rgba(255,170,60,0)']]);
-  c.fillRect(0, 0, 96, 720);
-  const col = lin(c, 16, 0, 80, 0, [[0, '#ff9a2e'], [0.22, '#ffe08a'], [0.5, '#ffffff'], [0.78, '#ffe08a'], [1, '#ff9a2e']]);
-  c.fillStyle = col;
-  c.fillRect(16, 0, 64, 720);
-  // bords crénelés (forme de danger)
-  c.fillStyle = '#ff7a1c';
-  for (const [x0, dir] of [[16, -1], [80, 1]]) {
-    for (let y = 8; y < 720; y += 22) {
-      c.beginPath();
-      poly(c, [[x0, y], [x0 + dir * 9, y + 5], [x0, y + 11]]);
-      c.fill();
-    }
-    c.fillRect(x0 - 1.5, 0, 3, 720);
-  }
-  // cœur brûlant et stries
-  c.fillStyle = 'rgba(255,255,255,0.9)';
-  c.fillRect(cx - 7, 0, 14, 720);
-  c.fillStyle = 'rgba(255,255,255,0.55)';
-  for (let y = 20; y < 720; y += 64) c.fillRect(cx - 18, y, 36, 4);
-  // flash de source en haut
-  c.fillStyle = rad(c, cx, 0, 2, 56, [[0, 'rgba(255,255,255,0.95)'], [1, 'rgba(255,255,255,0)']]);
-  c.fillRect(0, 0, 96, 60);
-}
-
-export function makeSpritesW2(scene) {
+export function makeSprites(scene) {
   atlas(scene, 'poussiere', 72, 56, ['walk-0', 'walk-1', 'stun'], poussiereFrame, 0.4);
   atlas(scene, 'reflet', 64, 64, ['float-0', 'float-1', 'pop'], refletFrame, 0.15);
   atlas(scene, 'lentille', 72, 72, ['roll', 'stun'], lentilleFrame, 0.35);
   atlas(scene, 'objectif', 320, 288, ['idle', 'charge', 'focus', 'hurt', 'ko'], objectifFrame, 0.35);
-  atlas(scene, 'beam', 96, 720, ['warn', 'fire'], beamFrame, 0);
 }

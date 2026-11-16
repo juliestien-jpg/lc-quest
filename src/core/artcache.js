@@ -1,6 +1,26 @@
 // Cache des textures dessinées à la demande (fonds et terrains) : on ne redessine pas
 // en rejouant un niveau, et on évite les collisions de clés de texture.
 import { G } from './state.js';
+import { refreshAnims } from './anims.js';
+
+const worldsReady = new Set(['w1']);
+
+/** Le monde a-t-il ses textures (ennemis, boss, thèmes) ? Le monde 1 est créé au démarrage. */
+export function isWorldReady(worldId) {
+  return worldsReady.has(worldId) || !G.art?.ensureWorldArt;
+}
+
+/** Crée à la demande les textures d'un monde (D12), puis remet les animations à jour. */
+export async function ensureWorld(scene, worldId) {
+  if (isWorldReady(worldId)) return;
+  try {
+    await G.art.ensureWorldArt(scene, worldId);
+  } catch (err) {
+    console.warn(`[art] monde ${worldId} indisponible, rectangles de remplacement`, err);
+  }
+  worldsReady.add(worldId);
+  refreshAnims(scene);
+}
 
 const bgCache = new Map();
 const terrainCache = new Map();

@@ -1,16 +1,17 @@
-// Registre des thèmes. Pour ajouter un monde : créer theme-wN.js (même forme que theme-w1.js) et l'inscrire ici,
-// avec son pendant micro (micro-wN). Un thème inconnu retombe sur w1.
+// Registre des thèmes. w1 est présent au démarrage ; les autres mondes enregistrent leurs thèmes à la demande
+// (ensureWorldArt -> registerThemes). Un thème inconnu retombe sur w1.
 import { w1 } from './theme-w1.js';
 import { microW1 } from './theme-micro-w1.js';
-import { w2 } from './theme-w2.js';
-import { microW2 } from './theme-micro-w2.js';
 
 export const THEMES = {
   w1,
   'micro-w1': microW1,
-  w2,
-  'micro-w2': microW2,
 };
+
+/** Ajoute (ou remplace) des thèmes : { w3: {...}, 'micro-w3': {...} }. Générique : aucun monde n'est cité ici. */
+export function registerThemes(obj) {
+  if (obj && typeof obj === 'object') Object.assign(THEMES, obj);
+}
 
 export function getTheme(id) {
   if (THEMES[id]) return THEMES[id];

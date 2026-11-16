@@ -50,7 +50,7 @@ function defaultLang() {
 }
 
 export function loadSettings() {
-  const defaults = { lang: defaultLang(), muted: false, music: 0.5, sfx: 0.8, lastSlot: 1 };
+  const defaults = { lang: defaultLang(), muted: false, music: 0.5, sfx: 0.8, lastSlot: 1, skin: 'normal' };
   const raw = parse(read('settings'));
   if (!raw || typeof raw !== 'object') return defaults;
   return {
@@ -59,6 +59,7 @@ export function loadSettings() {
     music: clamp01(raw.music, defaults.music),
     sfx: clamp01(raw.sfx, defaults.sfx),
     lastSlot: Number.isInteger(raw.lastSlot) && raw.lastSlot >= 1 && raw.lastSlot <= SLOT_COUNT ? raw.lastSlot : 1,
+    skin: raw.skin === 'gold' ? 'gold' : 'normal',
   };
 }
 

@@ -93,7 +93,15 @@ export default class HudScene extends Phaser.Scene {
     const width = GAME_WIDTH;
     const c = this.add.container(width / 2, 150);
     c.add(panel(this, 0, 0, 900, 90));
-    if (portrait && this.textures.exists(portrait)) c.add(this.add.image(-400, 0, portrait).setScale(0.36));
+    if (portrait && this.textures.exists(portrait)) {
+      // 'desordre' est le portrait 256×256 de l'histoire, ou (une fois le monde 7 chargé) l'atlas du boss :
+      // on prend alors sa frame 'idle' et on ajuste l'échelle à la même hauteur.
+      const tex = this.textures.get(portrait);
+      const frame = tex.has('idle') ? 'idle' : undefined;
+      const img = this.add.image(-400, 0, portrait, frame);
+      img.setScale(92 / img.height);
+      c.add(img);
+    }
     c.add(text(this, portrait ? 30 : 0, 0, message, { size: 22, wrap: portrait ? 760 : 860, bold: false }));
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 250 });
@@ -135,6 +143,7 @@ export default class HudScene extends Phaser.Scene {
 
   update() {
     if (!this.level.sys.isActive() && !this.level.sys.isPaused()) return;
+    if (!this.level.lumi) return; // niveau en préparation
     const st = this.level.hudState();
     this.hearts.forEach((h, i) => h.setFrame(i < st.hearts ? 'full' : 'empty'));
     this.ammo.forEach((a, i) => a.setFrame(i < st.ammo ? 'on' : 'off'));

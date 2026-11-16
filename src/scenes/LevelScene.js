@@ -2,7 +2,11 @@
 import { G, setSave } from '../core/state.js';
 import { sound } from '../core/sound.js';
 import { Controls, resetTouch } from '../core/input.js';
-import { getBackground, getTerrain } from '../core/artcache.js';
+import { getBackground, getTerrain, isWorldReady, ensureWorld } from '../core/artcache.js';
+import { t } from '../core/i18n.js';
+import { text } from '../ui/widgets.js';
+import { setupCamera } from '../core/hd.js';
+import { Boss } from '../entities/Boss.js';
 import { Lumi } from '../entities/Lumi.js';
 import { createEnemy, glowsInDark } from '../entities/enemies.js';
 import { Thermo } from '../entities/Thermo.js';
@@ -13,14 +17,16 @@ import { DEPTH, TILE, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 import { RENDER_SCALE, fixedX, fixedY } from '../core/hd.js';
 
 const LAYERS = ['normal', 'micro'];
-const SOLID = new Set(['#', 'h', 'x']);
-const GROUND = new Set(['#', '=', 'h', 'x']);
+// Cases pleines (D2, D12) : sol, plaques, fragiles, glace, convoyeurs, portes, agenda, tremplins, piles de dossiers.
+const SOLID = new Set(['#', 'h', 'x', 'i', '<', '>', 'D', '1', '2', 't', 'c']);
+const GROUND = new Set([...SOLID, '=']);
 const TILE_SOLID = 0;
 const TILE_ONEWAY = 1;
 // Profondeurs à l'intérieur du calque d'une couche : voile des chambres noires, puis ce qui brille au travers.
 const DEPTH_DARK = DEPTH.enemies + 5;
 const DEPTH_GLOW = DEPTH.enemies + 6;
-const BOSSES = { thermo: Thermo, objectif: Objectif };
+// Thermo et Objectif ont leur propre classe ; les autres boss utilisent le moteur générique (D12).
+const BOSSES = { thermo: Thermo, objectif: Objectif, congelo: Boss, automate: Boss, sequenceur: Boss, plante: Boss, desordre: Boss };
 
 export default class LevelScene extends Phaser.Scene {
   constructor() {
@@ -33,6 +39,12 @@ export default class LevelScene extends Phaser.Scene {
 
   create() {
     const level = this.cache.json.get(`level-${this.levelId}`);
+    // Textures du monde créées à la demande (D12) : on les prépare puis on relance la scène.
+    if (!isWorldReady(level.world)) {
+      this.lumi = null;
+      this.prepareWorld(level.world);
+      return;
+    }
     this.level = level;
     this.kind = level.type;
     this.worldId = level.world;
@@ -68,6 +80,11 @@ export default class LevelScene extends Phaser.Scene {
     this.checkpoints = [];
     this.coinCount = 0;
     this.sampleCount = 0;
+    this.openDoors = new Set();
+    this.crumbled = new Set();
+    this.agendaSlot = 1;
+    this.agendaWarned = false;
+    this.conveyorDir = 0;
 
     this.ensureCollisionTexture();
     this.createFx();
@@ -94,7 +111,8 @@ export default class LevelScene extends Phaser.Scene {
 
     const start = this.findChar('normal', 'P') || { col: 2, row: this.rows - 2 };
     this.respawnPoint = this.cellFoot(start.col, start.row);
-    this.lumi = new Lumi(this, this.respawnPoint.x, this.respawnPoint.y, bal);
+    this.lumi = new Lumi(this, this.respawnPoint.x, this.respawnPoint.y, bal, { texture: G.settings.skin === 'gold' && G.goldReady ? 'lumi-gold' : 'lumi' });
+    this.lumiLevel = this.levelId;
     this.lamelles = this.physics.add.group({ allowGravity: false });
     this.tubes = this.physics.add.group();
     for (const name of LAYERS) this.makeColliders(this.L[name]);
@@ -154,6 +172,18 @@ export default class LevelScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- construction
+
+  prepareWorld(worldId) {
+    this.scene.stop('Hud'); // le HUD du niveau précédent lirait un Lumi qui n'existe pas encore
+    setupCamera(this);
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1e3440).setOrigin(0);
+    text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, t('common.loading'), { size: 30, color: '#fffaf0' });
+    // Laisse une image s'afficher avant le travail de dessin.
+    this.time.delayedCall(30, async () => {
+      await ensureWorld(this, worldId);
+      this.scene.restart({ levelId: this.levelId });
+    });
+  }
 
   /** Voile des chambres noires : texture douce basse résolution, agrandie 8× (dégradé, donc sans perte visible). */
   ensureDarknessTexture() {
@@ -281,14 +311,22 @@ export default class LevelScene extends Phaser.Scene {
 
   makeLayer(name, theme) {
     const display = this.add.layer().setDepth(DEPTH.terrain);
+    // Calque devant Lumi (eau) : on voit Lumi immergé à travers.
+    const front = this.add.layer().setDepth(DEPTH.player + 5);
     const L = {
       name,
       display,
+      front,
       colliders: [],
       enemies: [],
       bands: [],
       hotplates: [],
       zones: [],
+      vents: [],
+      agenda: [],
+      doors: [],
+      crumbles: [],
+      readers: this.physics.add.staticGroup(),
       statics: this.physics.add.staticGroup(),
       spikes: this.physics.add.staticGroup(),
       coins: this.physics.add.staticGroup(),
@@ -317,8 +355,8 @@ export default class LevelScene extends Phaser.Scene {
       display.add(g);
     }
 
-    // Collision invisible par tuiles : # plein, = traversable par dessous
-    const data = grid.map((row) => [...row].map((ch) => (ch === '#' ? TILE_SOLID : ch === '=' ? TILE_ONEWAY : -1)));
+    // Collision invisible par tuiles : # et glace pleins, = traversable par dessous
+    const data = grid.map((row) => [...row].map((ch) => (ch === '#' || ch === 'i' ? TILE_SOLID : ch === '=' ? TILE_ONEWAY : -1)));
     const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
     const tiles = map.addTilesetImage('collision', 'collision-tiles', TILE, TILE, 0, 0);
     const tl = map.createLayer(0, tiles, 0, 0);
@@ -384,6 +422,107 @@ export default class LevelScene extends Phaser.Scene {
         f.kind = 'fragile';
         f.cell = `${L.name}:${col},${row}`;
         L.display.add(f.setDepth(DEPTH.objects));
+        break;
+      }
+      case '<':
+      case '>': {
+        const c = L.statics.create(x0, y0, 'conveyor', 'run-0').setOrigin(0).refreshBody();
+        c.kind = 'conveyor';
+        c.dir = ch === '>' ? 1 : -1;
+        c.setFlipX(c.dir < 0);
+        c.play('conveyor-run');
+        L.display.add(c.setDepth(DEPTH.objects));
+        break;
+      }
+      case 'D': {
+        const d = L.statics.create(x0, y0, 'door', 'closed').setOrigin(0).refreshBody();
+        d.kind = 'door';
+        d.col = col;
+        d.cell = `${L.name}:${col},${row}`;
+        L.doors.push(d);
+        L.display.add(d.setDepth(DEPTH.objects));
+        break;
+      }
+      case 'R': {
+        const r = L.readers.create(x0 + TILE / 2, y0 + TILE / 2, 'reader', 'off');
+        r.col = col;
+        r.layerName = L.name;
+        L.display.add(r.setDepth(DEPTH.objects));
+        break;
+      }
+      case '1':
+      case '2': {
+        const a = L.statics.create(x0, y0, 'agenda', `slot${ch}`).setOrigin(0).refreshBody();
+        a.kind = 'agenda';
+        a.slot = Number(ch);
+        L.agenda.push(a);
+        L.display.add(a.setDepth(DEPTH.objects));
+        break;
+      }
+      case 't': {
+        const tr = L.statics.create(x0, y0, 'tramp', 'idle').setOrigin(0).refreshBody();
+        tr.kind = 'tramp';
+        L.display.add(tr.setDepth(DEPTH.objects));
+        break;
+      }
+      case 'c': {
+        const cr = L.statics.create(x0, y0, 'crumble', 'idle').setOrigin(0).refreshBody();
+        cr.kind = 'crumble';
+        cr.cell = `${L.name}:${col},${row}`;
+        cr.homeY = y0;
+        L.crumbles.push(cr);
+        L.display.add(cr.setDepth(DEPTH.objects));
+        break;
+      }
+      case 'w': {
+        const surface = this.grids[L.name][row - 1]?.[col] !== 'w';
+        const water = this.add.sprite(x0, y0, 'water', surface ? 'surface-0' : 'body').setOrigin(0).setAlpha(0.85);
+        if (surface) water.play({ key: 'water-surface', startFrame: col % 2 });
+        L.front.add(water);
+        break;
+      }
+      case 'v': {
+        const grid = this.grids[L.name];
+        let top = row;
+        for (let k = 1; k <= this.bal.vent.maxCells && row - k >= 0 && !SOLID.has(grid[row - k][col]); k++) top = row - k;
+        const vent = this.add.sprite(foot.x, foot.y, 'vent', 'vent-0').setOrigin(0.5, 1).setDepth(DEPTH.objects);
+        vent.play('vent-blow');
+        L.display.add(vent);
+        const heightPx = (row + 1 - top) * TILE;
+        const mist = this.add.particles(foot.x, foot.y - 8, 'fx', {
+          frame: 'steam',
+          x: { min: -18, max: 18 },
+          speedY: { min: -240, max: -180 },
+          lifespan: Math.round((heightPx / 210) * 1000),
+          frequency: 140,
+          scale: { start: 0.5, end: 1.3 },
+          alpha: { start: 0.45, end: 0 },
+        }).setDepth(DEPTH.objects - 1);
+        L.display.add(mist);
+        L.vents.push({ x: foot.x, top: top * TILE, bottom: (row + 1) * TILE });
+        break;
+      }
+      case 'O': {
+        const key = `${col},${row}`;
+        const cfg = { ...this.bal.rotor, ...(this.level.platforms?.[key] || {}) };
+        const cx = x0 + TILE / 2;
+        const cy = y0 + TILE / 2;
+        const hub = this.add.circle(cx, cy, 10, 0xfffaf0).setStrokeStyle(3, 0x1e3440).setDepth(DEPTH.objects - 1);
+        L.display.add(hub);
+        const b = this.physics.add.image(cx - TILE + cfg.rangeTiles * TILE, cy - 16, 'rotor').setOrigin(0).setDepth(DEPTH.objects);
+        L.bandGroup.add(b);
+        b.body.setAllowGravity(false);
+        b.body.setImmovable(true);
+        b.body.checkCollision.down = false;
+        b.body.checkCollision.left = false;
+        b.body.checkCollision.right = false;
+        b.axis = 'circle';
+        b.cx = cx;
+        b.cy = cy;
+        b.range = cfg.rangeTiles * TILE;
+        b.period = cfg.periodSec * 1000;
+        L.bands.push(b);
+        L.display.add(b);
         break;
       }
       case 'Z': {
@@ -488,6 +627,7 @@ export default class LevelScene extends Phaser.Scene {
       P.overlap(this.lamelles, L.floatEnemies, (l, e) => this.lamelleHitsEnemy(l, e.enemy)),
       P.collider(this.tubes, L.tileLayer, (tube) => this.shatterTube(tube), oneWay),
       P.collider(this.tubes, L.statics, (tube) => this.shatterTube(tube)),
+      P.overlap(this.lamelles, L.readers, (l, r) => this.hitReader(l, r, L)),
     );
   }
 
@@ -495,9 +635,10 @@ export default class LevelScene extends Phaser.Scene {
     const k = this.findChar('normal', 'K');
     const pos = k ? this.cellFoot(k.col, k.row) : { x: this.W - 4 * TILE, y: this.H - TILE };
     this.bossType = BOSSES[this.level.boss] ? this.level.boss : 'thermo';
-    // Thermo : ancre = bas-centre ; Objectif (volant) : ancre = centre de la case.
-    const anchor = this.bossType === 'objectif' && k ? { x: pos.x, y: k.row * TILE + TILE / 2 } : pos;
-    this.boss = new BOSSES[this.bossType](this, anchor.x, anchor.y, this.bal.boss[this.bossType]);
+    // Boss au sol : ancre = bas-centre ; boss volants (Objectif, Grand Désordre) : ancre = centre de la case.
+    const flying = this.bossType === 'objectif' || this.bossType === 'desordre';
+    const anchor = flying && k ? { x: pos.x, y: k.row * TILE + TILE / 2 } : pos;
+    this.boss = new BOSSES[this.bossType](this, anchor.x, anchor.y, this.bal.boss[this.bossType], this.bossType);
     const lumi = this.lumi.sprite;
     this.physics.add.collider(lumi, this.boss.sprite, () => this.boss.onLumiCollide(this.lumi, this.elapsed));
     this.physics.add.overlap(this.lamelles, this.boss.sprite, (a, b) => {
@@ -525,7 +666,11 @@ export default class LevelScene extends Phaser.Scene {
     const grid = this.grids[layer];
     if (row < 0 || row >= grid.length || col < 0 || col >= grid[row].length) return '.';
     const ch = grid[row][col];
-    if (ch === 'x' && this.broken.has(`${layer}:${col},${row}`)) return '.';
+    const cell = `${layer}:${col},${row}`;
+    if (ch === 'x' && this.broken.has(cell)) return '.';
+    if (ch === 'D' && this.openDoors.has(cell)) return '.';
+    if (ch === 'c' && this.crumbled.has(cell)) return '.';
+    if ((ch === '1' || ch === '2') && Number(ch) !== this.agendaSlot) return '.';
     return ch;
   }
 
@@ -540,9 +685,120 @@ export default class LevelScene extends Phaser.Scene {
   // ---------------------------------------------------------------- interactions
 
   onStatic(block) {
-    if (block.kind !== 'hotplate' || block.state !== 'hot') return;
     const b = this.lumi.sprite.body;
-    if (b.bottom <= block.body.top + 4) this.damageLumi(block.x + TILE / 2);
+    const onTop = b.bottom <= block.body.top + 4;
+    switch (block.kind) {
+      case 'hotplate':
+        if (block.state === 'hot' && onTop) this.damageLumi(block.x + TILE / 2);
+        break;
+      case 'conveyor':
+        if (onTop) this.conveyorDir = block.dir;
+        break;
+      case 'tramp':
+        if (onTop && b.velocity.y >= 0 && !this.lumi.frozen) {
+          this.lumi.bounceTo(this.bal.tramp.velocity);
+          sound.sfx('bounce');
+          block.setFrame('squash');
+          this.time.delayedCall(160, () => block.active && block.setFrame('idle'));
+        }
+        break;
+      case 'crumble':
+        if (onTop && block.triggerAt === undefined) {
+          block.triggerAt = this.elapsed;
+          block.setFrame('shake');
+          this.tweens.add({ targets: block, x: block.x + 2, duration: 50, yoyo: true, repeat: 4 });
+        }
+        break;
+      default:
+    }
+  }
+
+  hitReader(lamelle, reader, L) {
+    if (!lamelle.active) return;
+    this.breakLamelle(lamelle);
+    // (pas `reader.on` : c'est la méthode d'abonnement aux événements des objets Phaser)
+    if (reader.activated) return;
+    reader.activated = true;
+    reader.setFrame('on');
+    sound.sfx('readerBeep');
+    const range = this.bal.door.rangeCols;
+    const doors = L.doors.filter((d) => d.active && !d.opened && Math.abs(d.col - reader.col) <= range);
+    if (doors.length) this.time.delayedCall(250, () => sound.sfx('doorOpen'));
+    doors.forEach((d, i) => {
+      d.opened = true;
+      this.openDoors.add(d.cell);
+      this.time.delayedCall(150 + i * 60, () => {
+        d.setFrame('open');
+        d.body.enable = false;
+        this.tweens.add({ targets: d, alpha: 0.35, duration: 300 });
+      });
+    });
+  }
+
+  /** Mécaniques à créneaux et à minuterie : blocs d'agenda, piles de dossiers. */
+  updateTimedBlocks(now) {
+    const ag = this.bal.agenda;
+    const t = now % (ag.periodMs * 2);
+    const slot = t < ag.periodMs ? 1 : 2;
+    const toSwap = ag.periodMs - (t % ag.periodMs);
+    const hasAgenda = this.L.normal.agenda.length || this.L.micro.agenda.length;
+    if (hasAgenda) {
+      if (slot !== this.agendaSlot) {
+        this.agendaSlot = slot;
+        this.agendaWarned = false;
+        sound.sfx('agendaSwap');
+      } else if (toSwap < ag.warnMs && !this.agendaWarned) {
+        this.agendaWarned = true;
+        sound.sfx('agendaTick');
+      }
+      const blink = toSwap < ag.warnMs && Math.floor(now / 100) % 2 === 0;
+      for (const n of LAYERS) {
+        for (const a of this.L[n].agenda) {
+          const active = a.slot === slot;
+          if (a.body.enable !== active) a.body.enable = active;
+          a.setAlpha(active ? (blink ? 0.55 : 1) : 0.22);
+        }
+      }
+    }
+    const cr = this.bal.crumble;
+    for (const n of LAYERS) {
+      for (const c of this.L[n].crumbles) {
+        if (c.triggerAt !== undefined && !c.fallen && now - c.triggerAt >= cr.delayMs) {
+          c.fallen = true;
+          c.respawnAt = now + cr.respawnMs;
+          c.body.enable = false;
+          this.crumbled.add(c.cell);
+          if (n === this.layer) sound.sfx('crumble');
+          this.tweens.add({ targets: c, y: c.homeY + 60, alpha: 0, duration: 380, ease: 'Quad.in' });
+        } else if (c.fallen && now >= c.respawnAt) {
+          // Réapparition seulement si Lumi n'est pas dans la case.
+          const lb = this.lumi.body;
+          const busy = n === this.layer && lb.right > c.x && lb.left < c.x + TILE && lb.bottom > c.homeY && lb.top < c.homeY + TILE;
+          if (busy) continue;
+          c.fallen = false;
+          c.triggerAt = undefined;
+          this.crumbled.delete(c.cell);
+          this.tweens.killTweensOf(c);
+          c.setPosition(c.x, c.homeY).setAlpha(1).setFrame('idle');
+          c.body.enable = true;
+          c.refreshBody();
+        }
+      }
+    }
+  }
+
+  /** Environnement de Lumi pour cette image : glace, évent, eau. */
+  lumiEnv() {
+    const b = this.lumi.body;
+    const col = Math.floor(this.lumi.x / TILE);
+    const footRow = Math.floor((b.bottom + 2) / TILE);
+    const midRow = Math.floor((b.top + b.height / 2) / TILE);
+    const L = this.L[this.layer];
+    const ice = this.lumi.onFloor() && this.charAt(this.layer, col, footRow) === 'i';
+    const vent = L.vents.some((v) => Math.abs(this.lumi.x - v.x) < 40 && b.bottom > v.top && b.top < v.bottom);
+    const water = this.charAt(this.layer, col, midRow) === 'w';
+    const waterSurface = water && this.charAt(this.layer, col, Math.floor((b.top - 6) / TILE)) !== 'w';
+    return { ice, vent, water, waterSurface };
   }
 
   damageLumi(sourceX, opts) {
@@ -631,8 +887,8 @@ export default class LevelScene extends Phaser.Scene {
     this.breakLamelle(l);
   }
 
-  spawnTube(x, y, vx, vy) {
-    const tube = this.tubes.create(x, y, 'thermo-tube');
+  spawnTube(x, y, vx, vy, key = 'thermo-tube') {
+    const tube = this.tubes.create(x, y, key);
     tube.setVelocity(vx, vy);
     tube.setAngularVelocity(vx > 0 ? 360 : -360);
     tube.body.setSize(28, 40);
@@ -667,6 +923,7 @@ export default class LevelScene extends Phaser.Scene {
       const on = n === name;
       const L = this.L[n];
       L.display.setVisible(on);
+      L.front.setVisible(on);
       L.colliders.forEach((c) => (c.active = on));
       L.enemies.forEach((e) => e.setActive(on));
       L.bands.forEach((b) => (b.body.enable = on));
@@ -848,6 +1105,7 @@ export default class LevelScene extends Phaser.Scene {
   // ---------------------------------------------------------------- boucle
 
   update(time, rawDelta) {
+    if (!this.lumi || this.levelId !== this.lumiLevel) return; // préparation des textures du monde en cours
     const delta = Math.min(rawDelta, 50);
     this.scrollBackgrounds();
     if (this.ended) return;
@@ -861,7 +1119,16 @@ export default class LevelScene extends Phaser.Scene {
 
     this.elapsed += delta;
     const now = this.elapsed;
-    this.lumi.update(now, delta, this.controls);
+    this.updateTimedBlocks(now);
+    const env = this.lumiEnv();
+    if (env.water && !this.lumi.inWater) {
+      sound.sfx('splash');
+      this.fxSpark.explode(8, this.lumi.x, this.lumi.body.top + 10);
+    }
+    this.lumi.update(now, delta, this.controls, env);
+    // Tapis convoyeur : entraîne Lumi pendant qu'il est posé dessus (détecté par la collision de ce pas).
+    if (this.conveyorDir && !this.lumi.frozen) this.lumi.sprite.x += this.conveyorDir * this.bal.conveyor.speed * (delta / 1000);
+    this.conveyorDir = 0;
     this.updateDarkness(delta);
 
     // Plaques chauffantes en rythme (hors arène de boss)
@@ -880,6 +1147,11 @@ export default class LevelScene extends Phaser.Scene {
         // Vitesse calculée sur le pas fixe de la physique (et non sur la durée de l'image) :
         // la bande atteint sa cible au pas suivant, sans vibrer à 120/144 Hz.
         const target = (t) => {
+          if (b.axis === 'circle') {
+            // Centrifugeuse : la plateforme (centrée sur son point) tourne autour du moyeu.
+            const a = (t / b.period) * Math.PI * 2;
+            return { x: b.cx + Math.cos(a) * b.range - TILE, y: b.cy + Math.sin(a) * b.range - 16 };
+          }
           const p = (1 - Math.cos((t / b.period) * Math.PI * 2)) / 2;
           return { x: b.axis === 'x' ? b.startX + b.range * p : b.startX, y: b.axis === 'y' ? b.startY - b.range * p : b.startY };
         };

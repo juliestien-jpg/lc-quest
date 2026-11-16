@@ -1,6 +1,7 @@
 import { G, applySettings } from '../core/state.js';
 import { initI18n } from '../core/i18n.js';
 import { ensureTextures } from '../core/tex.js';
+import { refreshAnims } from '../core/anims.js';
 import { ADDON_IDS, FONT, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 import { RENDER_SCALE, TEXT_RESOLUTION, setupCamera, logicalizeTexture } from '../core/hd.js';
 
@@ -95,8 +96,24 @@ export default class BootScene extends Phaser.Scene {
       G.art = null;
     }
     ensureTextures(this);
-    createAnims(this);
+    if (G.settings.skin === 'gold') await loadGoldLumi(this);
+    refreshAnims(this);
     this.scene.start('Title');
+  }
+}
+
+/** Skin « Lumi doré » (récompense des 100 %), créé à la demande par src/art/ending.js. */
+export async function loadGoldLumi(scene) {
+  if (G.goldReady) return true;
+  try {
+    const mod = await import('../art/ending.js');
+    mod.makeLumiGold(scene);
+    refreshAnims(scene);
+    G.goldReady = true;
+    return true;
+  } catch (err) {
+    console.warn('[art] Lumi doré indisponible', err);
+    return false;
   }
 }
 
@@ -114,22 +131,3 @@ async function fetchTyped(url, type) {
   }
 }
 
-function createAnims(scene) {
-  const a = scene.anims;
-  const names = (key, list) => list.map((frame) => ({ key, frame }));
-  const def = (key, tex, frames, frameRate, repeat = -1) => {
-    if (!a.exists(key)) a.create({ key, frames: names(tex, frames), frameRate, repeat });
-  };
-  def('lumi-idle', 'lumi', ['idle-0', 'idle-1'], 2);
-  def('lumi-run', 'lumi', ['run-0', 'run-1', 'run-2', 'run-3'], 11);
-  def('lumi-glide', 'lumi', ['glide-0', 'glide-1', 'glide-2'], 16);
-  def('coin-spin', 'coin', ['coin-0', 'coin-1', 'coin-2', 'coin-3', 'coin-4', 'coin-5'], 10);
-  def('sample-glow', 'sample', ['sample-0', 'sample-1'], 3);
-  def('zone-glow', 'zone', ['zone-0', 'zone-1'], 3);
-  def('amorce-walk', 'amorce', ['walk-0', 'walk-1'], 5);
-  def('bacterie-walk', 'bacterie', ['walk-0', 'walk-1'], 5);
-  def('bulle-float', 'bulle', ['float-0', 'float-1'], 3);
-  def('virus-float', 'virus', ['float-0', 'float-1'], 3);
-  def('poussiere-walk', 'poussiere', ['walk-0', 'walk-1'], 5);
-  def('reflet-float', 'reflet', ['float-0', 'float-1'], 4);
-}

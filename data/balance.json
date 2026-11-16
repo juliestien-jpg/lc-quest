@@ -32,6 +32,15 @@
     "H": { "rangeTiles": 4, "periodSec": 5 }
   },
   "hotplate": { "coldMs": 2000, "warmMs": 800, "hotMs": 1200 },
+  "ice": { "accelFactor": 0.25 },
+  "vent": { "rise": 260, "sink": 60, "accel": 2200, "maxCells": 8 },
+  "conveyor": { "speed": 130 },
+  "rotor": { "rangeTiles": 2, "periodSec": 6 },
+  "agenda": { "periodMs": 2500, "warnMs": 600 },
+  "water": { "gravityFactor": 0.3, "maxFall": 140, "stroke": 380, "exitJump": 760, "speedFactor": 0.6 },
+  "tramp": { "velocity": 1260 },
+  "crumble": { "delayMs": 500, "respawnMs": 3000 },
+  "door": { "rangeCols": 16 },
   "boss": {
     "thermo": {
       "hp": 6,
@@ -44,6 +53,51 @@
         { "fromHp": 6, "tubes": 2, "pauseMs": 1400, "spawnBulle": false },
         { "fromHp": 4, "tubes": 3, "pauseMs": 1100, "spawnBulle": true },
         { "fromHp": 2, "tubes": 4, "pauseMs": 900, "spawnBulle": true }
+      ]
+    },
+    "congelo": {
+      "move": "ground", "hp": 6, "telegraphMs": 700, "openMs": 2600,
+      "projectileSpeed": 520, "waveSpeed": 420, "spawnChar": "a",
+      "phases": [
+        { "fromHp": 6, "pauseMs": 1400, "count": 2, "attacks": ["volley", "wave"] },
+        { "fromHp": 4, "pauseMs": 1150, "count": 3, "attacks": ["volley", "wave", "spawn"] },
+        { "fromHp": 2, "pauseMs": 950, "count": 3, "attacks": ["wave", "volley", "spawn"] }
+      ]
+    },
+    "automate": {
+      "move": "ground", "hp": 6, "telegraphMs": 750, "openMs": 2600,
+      "projectileSpeed": 540, "waveSpeed": 440, "dashMs": 1100, "spawnChar": "a",
+      "phases": [
+        { "fromHp": 6, "pauseMs": 1400, "count": 2, "attacks": ["dash", "volley"] },
+        { "fromHp": 4, "pauseMs": 1150, "count": 2, "attacks": ["dash", "volley", "spawn"] },
+        { "fromHp": 2, "pauseMs": 950, "count": 3, "attacks": ["dash", "wave", "volley"] }
+      ]
+    },
+    "sequenceur": {
+      "move": "ground", "hp": 6, "telegraphMs": 700, "openMs": 2600,
+      "projectileSpeed": 520, "waveSpeed": 430, "beamWarnMs": 900, "beamTint": 16765802, "spawnChar": "a",
+      "phases": [
+        { "fromHp": 6, "pauseMs": 1400, "count": 2, "attacks": ["rain", "wave"] },
+        { "fromHp": 4, "pauseMs": 1150, "count": 3, "attacks": ["rain", "spawn", "wave"] },
+        { "fromHp": 2, "pauseMs": 950, "count": 3, "attacks": ["rain", "wave", "rain"] }
+      ]
+    },
+    "plante": {
+      "move": "ground", "hp": 6, "telegraphMs": 700, "openMs": 2600,
+      "projectileSpeed": 500, "beamWarnMs": 900, "beamFireMs": 650, "beamTint": 10345034, "spawnChar": "a",
+      "phases": [
+        { "fromHp": 6, "pauseMs": 1400, "count": 1, "attacks": ["volley", "beams"] },
+        { "fromHp": 4, "pauseMs": 1150, "count": 2, "attacks": ["beams", "volley", "spawn"] },
+        { "fromHp": 2, "pauseMs": 950, "count": 3, "attacks": ["beams", "volley", "beams"] }
+      ]
+    },
+    "desordre": {
+      "move": "air", "hp": 9, "telegraphMs": 700, "openMs": 2600,
+      "projectileSpeed": 540, "beamWarnMs": 850, "beamFireMs": 600, "patrolSpeed": 0.7, "focusDropTiles": 3, "spawnChar": "b",
+      "phases": [
+        { "fromHp": 9, "pauseMs": 1400, "count": 2, "attacks": ["rain", "volley"] },
+        { "fromHp": 6, "pauseMs": 1150, "count": 2, "attacks": ["beams", "rain", "spawn"] },
+        { "fromHp": 3, "pauseMs": 950, "count": 3, "attacks": ["beams", "volley", "rain", "spawn"] }
       ]
     },
     "objectif": {

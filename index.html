@@ -4,17 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e3440">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <title>LabCollector Quest</title>
   <style>
     html, body { margin: 0; height: 100%; background: #1e3440; overflow: hidden; }
-    body { touch-action: none; -webkit-user-select: none; user-select: none; }
-    #game { position: fixed; inset: 0; }
+    body { touch-action: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+    #game { position: fixed; inset: 0; height: 100dvh; }
     #game canvas { display: block; }
     noscript { color: #fff; font: 18px sans-serif; display: block; padding: 24px; }
+    /* Téléphone tenu en portrait : on invite à tourner l'écran (le jeu est en paysage). */
+    #rotate {
+      display: none; position: fixed; inset: 0; z-index: 10; background: #1e3440; color: #fffaf0;
+      font: bold 22px "Trebuchet MS", "Segoe UI", Arial, sans-serif; text-align: center;
+      align-items: center; justify-content: center; flex-direction: column; gap: 18px; padding: 24px;
+    }
+    #rotate .phone { width: 46px; height: 80px; border: 5px solid #8CC63F; border-radius: 10px; animation: turn 2s ease-in-out infinite; }
+    @keyframes turn { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+    @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }
+    @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
   </style>
 </head>
 <body>
   <div id="game"></div>
+  <div id="rotate" aria-live="polite">
+    <div class="phone" aria-hidden="true"></div>
+    <div>Tourne ton appareil<br><span style="font-weight: normal">Turn your device</span></div>
+  </div>
   <noscript>LabCollector Quest a besoin de JavaScript. / LabCollector Quest needs JavaScript.</noscript>
   <script src="vendor/phaser.min.js"></script>
   <script type="module" src="src/main.js"></script>

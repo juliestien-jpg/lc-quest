@@ -260,6 +260,54 @@ const VOICES = {
   },
 }
 
+Object.assign(VOICES, {
+  crystal(f, t, dur, vel, out) { // celesta de givre : sinus clair, harmonique douce, long voile
+    tone({ f0: f, t, dur: Math.min(1.6, 0.8 + dur * 0.3), peak: 0.2 * vel, a: 0.003, dest: out })
+    tone({ f0: f * 1.003, t, dur: 0.9, peak: 0.06 * vel, a: 0.004, dest: out })
+    tone({ f0: f * 3.01, t, dur: 0.22, peak: 0.032 * vel, a: 0.002, dest: out })
+  },
+  beep(f, t, dur, vel, out) { // petit bip d'automate, carré adouci
+    const d = Math.min(0.14, 0.05 + dur * 0.4)
+    tone({ f0: f, type: 'square', t, dur: d, peak: 0.06 * vel, a: 0.004, filter: { f0: 2300, q: 0.5 }, dest: out })
+    tone({ f0: f, t, dur: d, peak: 0.1 * vel, a: 0.004, dest: out })
+  },
+  tick(f, t, dur, vel, out) { // rouage : pluck boisé très court
+    tone({ f0: f, type: 'triangle', t, dur: 0.14, peak: 0.2 * vel, a: 0.002, filter: { f0: 4000, f1: 900, t: 0.1 }, dest: out })
+    tone({ f0: f * 3, t, dur: 0.04, peak: 0.035 * vel, a: 0.001, dest: out })
+  },
+  bubble(f, t, dur, vel, out) { // bulle : sinus qui monte vite
+    const d = Math.min(0.7, 0.25 + dur * 0.25)
+    tone({ f0: f * 0.88, f1: f * 1.06, glide: 0.07, t, dur: d, peak: 0.2 * vel, a: 0.004, dest: out })
+    tone({ f0: f * 2, f1: f * 2.12, glide: 0.07, t, dur: 0.1, peak: 0.03 * vel, a: 0.003, dest: out })
+  },
+  kalimba(f, t, dur, vel, out) {
+    tone({ f0: f, t, dur: 0.55, peak: 0.16 * vel, a: 0.002, dest: out })
+    tone({ f0: f * 5.4, t, dur: 0.05, peak: 0.03 * vel, a: 0.001, dest: out })
+  },
+  kazoo(f, t, dur, vel, out) { // comique mais rond : dent de scie très filtrée
+    const d = Math.max(0.1, dur * 0.95)
+    tone({ f0: f, type: 'sawtooth', t, dur: d, peak: 0.085 * vel, a: 0.02, hold: true, rel: 0.06, filter: { f0: 1500, q: 1.3 }, vib: { rate: 6.3, cents: 22 }, dest: out })
+    tone({ f0: f * 2, t, dur: d, peak: 0.02 * vel, a: 0.02, hold: true, rel: 0.06, dest: out })
+  },
+  oompah(f, t, dur, vel, out) { // basse de tuba de poche
+    tone({ f0: f, type: 'triangle', t, dur: 0.2, peak: 0.34 * vel, a: 0.006, filter: { f0: 520, f1: 260, t: 0.18 }, dest: out })
+    tone({ f0: f * 2, t, dur: 0.08, peak: 0.04 * vel, a: 0.004, dest: out })
+  },
+  horn(f, t, dur, vel, out) { // cuivre doux, attaque ronde
+    const d = Math.max(0.15, dur)
+    for (const dt of [-5, 5]) {
+      tone({ f0: f, type: 'sawtooth', t, dur: d, peak: 0.05 * vel, a: 0.035, hold: true, rel: 0.1, detune: dt, filter: { f0: 650, f1: 2100, t: 0.14, q: 0.6 }, dest: out })
+    }
+    tone({ f0: f, t, dur: d, peak: 0.09 * vel, a: 0.03, hold: true, rel: 0.1, dest: out })
+  },
+  strings(f, t, dur, vel, out) { // cordes d'orchestre de papier : deux dents de scie filtrées
+    const a = Math.min(0.25, dur * 0.3)
+    for (const dt of [-8, 8]) {
+      tone({ f0: f, type: 'sawtooth', t, dur, peak: 0.032 * vel, a, hold: true, rel: Math.min(0.3, dur * 0.3), detune: dt, filter: { f0: 1250, q: 0.5 }, dest: out })
+    }
+  },
+})
+
 function hum(f, t, dur, out) {
   tone({ f0: f, type: 'triangle', t, dur, peak: 0.07, a: 0.25, hold: true, rel: 0.3, filter: { f0: 280, q: 0.6 }, am: { rate: 5.5, depth: 0.35 }, dest: out })
 }
@@ -291,6 +339,64 @@ const DRUMS = {
     DRUMS.c(t, v, out)
     noise({ t: t + 0.055, dur: 0.03, peak: 0.07 * v, a: 0.001, filter: { type: 'bandpass', f0: 2300, q: 1 }, dest: out })
     tone({ f0: 820, t: t + 0.055, dur: 0.04, peak: 0.05 * v, a: 0.001, dest: out })
+  },
+}
+
+Object.assign(DRUMS, {
+  ic(t, v, out) { // craquement de givre : tic cristallin
+    tone({ f0: rand(4200, 5200), t, dur: 0.06, peak: 0.04 * v, a: 0.001, dest: out })
+    noise({ t, dur: 0.015, peak: 0.035 * v, a: 0.001, filter: { type: 'highpass', f0: 6000 }, dest: out })
+  },
+  cv(t, v, out) { // convoyeur : claquement sec de maillon
+    noise({ t, dur: 0.03, peak: 0.07 * v, a: 0.002, filter: { type: 'bandpass', f0: 1500, q: 1.4 }, dest: out })
+    tone({ f0: 240, t, dur: 0.04, peak: 0.05 * v, a: 0.002, dest: out })
+  },
+  bp(t, v, out) { // double bip d'automate
+    tone({ f0: 1760, t, dur: 0.07, peak: 0.055 * v, a: 0.003, dest: out })
+    tone({ f0: 2349, t: t + 0.09, dur: 0.07, peak: 0.045 * v, a: 0.003, dest: out })
+  },
+  tk(t, v, out) { // tic
+    tone({ f0: 1500, t, dur: 0.035, peak: 0.1 * v, a: 0.001, dest: out })
+    noise({ t, dur: 0.012, peak: 0.05 * v, a: 0.001, filter: { type: 'bandpass', f0: 4000, q: 1.2 }, dest: out })
+  },
+  tc(t, v, out) { // tac
+    tone({ f0: 1020, t, dur: 0.045, peak: 0.1 * v, a: 0.001, dest: out })
+    noise({ t, dur: 0.012, peak: 0.04 * v, a: 0.001, filter: { type: 'bandpass', f0: 2500, q: 1.2 }, dest: out })
+  },
+  dn(t, v, out) { // bloc de bois
+    tone({ f0: 430, f1: 300, t, dur: 0.09, peak: 0.14 * v, a: 0.002, dest: out })
+    noise({ t, dur: 0.015, peak: 0.04 * v, a: 0.001, filter: { type: 'bandpass', f0: 1800, q: 1 }, dest: out })
+  },
+  sq(t, v, out) { // couinement comique, court
+    tone({ f0: 700, f1: 1250, t, dur: 0.12, peak: 0.06 * v, a: 0.01, vib: { rate: 14, cents: 25 }, dest: out })
+  },
+  tm(t, v, out) { // tom rond
+    tone({ f0: 150, f1: 95, glide: 0.15, t, dur: 0.3, peak: 0.3 * v, a: 0.004, dest: out })
+    noise({ t, dur: 0.04, peak: 0.04 * v, filter: { type: 'bandpass', f0: 800, q: 0.8 }, dest: out })
+  },
+  cr(t, v, out) { // cymbale douce
+    noise({ t, dur: 1.1, peak: 0.07 * v, a: 0.004, filter: { type: 'highpass', f0: 4500, q: 0.5 }, dest: out })
+  },
+  cl(t, v, out) { // claquement de mains feutré
+    noise({ t, dur: 0.09, peak: 0.1 * v, a: 0.002, filter: { type: 'bandpass', f0: 1600, q: 0.9 }, dest: out })
+    noise({ t: t + 0.014, dur: 0.07, peak: 0.07 * v, a: 0.002, filter: { type: 'bandpass', f0: 1300, q: 0.9 }, dest: out })
+  },
+})
+
+// Ambiances jouées une fois par mesure (durée = mesure).
+const AMBIENT = {
+  purr(t, dur, out) { // ronronnement de compresseurs, très bas et doux
+    const d = dur + 0.3
+    tone({ f0: 58, t, dur: d, peak: 0.09, a: 0.4, hold: true, rel: 0.4, am: { rate: 6.2, depth: 0.3 }, dest: out })
+    tone({ f0: 116, type: 'triangle', t, dur: d, peak: 0.035, a: 0.4, hold: true, rel: 0.4, filter: { f0: 260 }, am: { rate: 6.2, depth: 0.3 }, dest: out })
+    noise({ t, dur: d, peak: 0.02, a: 0.4, hold: true, rel: 0.4, filter: { f0: 220, q: 0.5 }, dest: out })
+  },
+  bubbles(t, dur, out) { // quelques bulles au hasard
+    const n = 2 + Math.floor(rand(0, 3))
+    for (let i = 0; i < n; i++) {
+      const f = rand(520, 1300)
+      tone({ f0: f, f1: f * 1.25, glide: 0.07, t: t + rand(0, Math.max(0.1, dur - 0.3)), dur: 0.16, peak: 0.045, a: 0.004, dest: out })
+    }
   },
 }
 
@@ -538,6 +644,455 @@ const TRACKS = {
       },
     ],
   },
+
+  // Biobanque -80 °C : cristallin, froid mais doux. Ré lydien/majeur ouvert, celesta de givre,
+  // ronronnement de compresseurs (ambiance), basse longue, craquements de givre. 32 mesures (A, B, pont, B).
+  w3: {
+    bpm: 84, loop: true, swing: 0, ambient: 'purr',
+    lead: 'crystal', leadVel: 0.85, bassVoice: 'bass', compVoice: 'glass', compVel: 0.45, pad: 'pad',
+    bass: '0:r:8 8:5:6',
+    comp: '2:0 6:1 10:2 14:1',
+    drums: { ic: '..o.....o...o...', sh: 'o...o...o...o...' },
+    order: [0, 1, 2, 1],
+    sections: [
+      {
+        chords: ['Dmaj7', 'Bm7', 'Gmaj7', 'A', 'Dmaj7', 'F#m7', 'Gmaj7', 'Asus'],
+        melody: [
+          '0:f#5:3 4:a5:2 6:d6:6 12:c#6:4',
+          '2:d6:2 4:b5:4 10:f#5:2 12:a5:4',
+          '0:b5:3 4:d6:2 6:f#6:4 12:e6:4',
+          '0:e6:2 2:c#6:2 4:a5:6 12:e5:4',
+          '0:a5:2 3:d6:3 8:f#6:4 14:e6:2',
+          '0:c#6:3 4:a5:2 6:f#5:2 8:a5:4 12:c#6:4',
+          '2:b5:2 4:d6:2 6:g6:6 14:f#6:2',
+          '0:e6:4 4:d6:2 6:c#6:2 8:a5:8',
+        ],
+      },
+      {
+        chords: ['Gmaj7', 'F#m7', 'Em7', 'A', 'Bm7', 'Gmaj7', 'Em7', 'A'],
+        drums: { ic: '..o...o...o...o.', sh: 'o.o.o.o.o.o.o.o.', k: 'o.......o.......' },
+        melody: [
+          '0:d6:2 2:g6:2 4:b6:4 8:a6:2 10:f#6:2 12:d6:4',
+          '0:c#6:4 6:e6:2 8:a6:4 12:f#6:4',
+          '0:g6:3 4:e6:2 6:b5:2 8:e6:6 14:d6:2',
+          '2:c#6:2 4:e6:2 6:a6:6 14:g6:2',
+          '0:f#6:4 4:d6:2 6:b5:2 8:d6:4 12:f#6:4',
+          '0:b5:2 2:d6:2 4:g6:4 8:f#6:2 10:e6:2 12:d6:4',
+          '0:e6:3 4:b5:2 6:g5:2 8:b5:4 12:e6:4',
+          '0:c#6:2 2:e6:2 4:a6:8 12:e6:4',
+        ],
+      },
+      {
+        chords: ['Bm7', 'Gmaj7', 'Dmaj7', 'Asus', 'Bm7', 'Gmaj7', 'Em7', 'A7'],
+        drums: { ic: 'o.......o.......', sh: 'o...............' },
+        comp: '4:2 12:1',
+        melody: [
+          '0:f#6:8 8:d6:8',
+          '4:b5:4 8:d6:8',
+          '0:a5:6 8:f#5:4 12:a5:4',
+          '0:e6:8 8:c#6:6',
+          '2:d6:2 4:f#6:4 10:d6:2 12:b5:4',
+          '0:b5:4 6:e6:2 8:g6:6',
+          '0:e6:4 4:b5:4 8:g5:8',
+          '0:c#6:2 2:e6:2 4:g6:4 8:e6:2 10:c#6:2 12:a5:4',
+        ],
+      },
+    ],
+  },
+
+  // Labo d'analyses : mécanique et entraînant. Mi dorien, bips d'automate (carré adouci),
+  // rythme de convoyeur (claquements de maillons), basse pulsée. 32 mesures (A, B, pont, B).
+  w4: {
+    bpm: 126, loop: true, swing: 0, hum: false,
+    lead: 'beep', leadVel: 1, bassVoice: 'bass', compVoice: 'felt', compVel: 0.5,
+    bass: '0:r:2 2:r:1 4:r:2 6:5:2 8:r:2 10:r:1 12:5:2 14:o:2',
+    comp: '3:1 7:2 11:1 15:2',
+    drums: { k: 'x...x...x...x...', cv: 'x.ox.ox.x.ox.ox.', h: '..o...o...o...o.', bp: '.......o.......x' },
+    order: [0, 1, 2, 1],
+    sections: [
+      {
+        chords: ['Em7', 'A7', 'Gmaj7', 'Cmaj7', 'Em7', 'A7', 'Bm7', 'B7'],
+        melody: [
+          '0:e5:1 2:g5:1 4:b5:2 6:e6:2 8:d6:1 10:b5:1 12:g5:4',
+          '0:a5:1 2:c#6:1 4:e6:2 6:g6:2 8:e6:1 10:c#6:1 12:a5:4',
+          '0:b5:1 2:d6:1 4:g6:2 6:f#6:2 8:d6:2 10:b5:2 12:g5:4',
+          '0:g5:1 2:c6:1 4:e6:2 6:b5:2 8:c6:4 12:e6:4',
+          '0:e6:1 1:e6:1 2:g6:2 4:e6:2 6:b5:2 8:g5:4 12:b5:4',
+          '0:c#6:2 2:e6:2 4:g6:2 6:e6:2 8:c#6:4 12:a5:4',
+          '0:d6:1 2:f#6:1 4:b6:2 6:f#6:2 8:d6:2 10:f#6:2 12:b5:4',
+          '0:d#6:2 2:f#6:2 4:a6:4 8:f#6:2 10:d#6:2 12:b5:4',
+        ],
+      },
+      {
+        chords: ['Am7', 'D', 'Gmaj7', 'Cmaj7', 'F#m7', 'B7', 'Em7', 'B7'],
+        drums: { k: 'x...x...x...x...', cv: 'x.ox.ox.x.ox.ox.', h: 'x.o.x.o.x.o.x.o.', bp: '..o.....o.....x.', s: '....o.......o...' },
+        melody: [
+          '0:c6:2 2:e6:2 4:a6:4 8:g6:2 10:e6:2 12:c6:4',
+          '0:d6:2 2:f#6:2 4:a6:4 8:f#6:2 10:d6:2 12:a5:4',
+          '0:g5:2 2:b5:2 4:d6:4 8:g6:4 12:f#6:4',
+          '0:e6:2 2:g6:2 4:b6:4 8:g6:2 10:e6:2 12:c6:4',
+          '0:c#6:2 2:e6:2 4:a6:4 8:f#6:4 12:c#6:4',
+          '0:d#6:2 2:f#6:2 4:b6:4 8:a6:2 10:f#6:2 12:d#6:4',
+          '0:e6:1 2:e6:1 4:g6:2 6:b6:2 8:g6:4 12:e6:4',
+          '0:f#6:4 4:d#6:2 6:b5:2 8:a5:8',
+        ],
+      },
+      {
+        chords: ['Em7', 'Em7', 'Cmaj7', 'Cmaj7', 'Am7', 'D', 'Bm7', 'B7'],
+        drums: { k: 'x.......x.......', cv: 'x.x.x.x.x.x.x.x.', bp: 'o.......o.......' },
+        melody: [
+          '0:b5:1 2:b5:1 4:b5:1 6:e6:1 8:b5:1 10:b5:1 12:g6:2 14:e6:2',
+          '0:b5:1 2:b5:1 4:b5:1 6:d6:1 8:b5:1 10:b5:1 12:f#6:2 14:d6:2',
+          '0:g5:1 2:g5:1 4:g5:1 6:c6:1 8:g5:1 10:g5:1 12:e6:2 14:c6:2',
+          '0:g5:1 2:g5:1 4:b5:1 6:e6:1 8:b5:2 12:g6:4',
+          '0:a5:1 2:a5:1 4:c6:1 6:e6:1 8:a6:4 12:e6:4',
+          '0:a5:1 2:a5:1 4:d6:1 6:f#6:1 8:a6:4 12:f#6:4',
+          '0:b5:1 2:d6:1 4:f#6:1 6:b6:1 8:f#6:2 10:d6:2 12:b5:4',
+          '0:d#6:1 2:f#6:1 4:a6:2 6:f#6:2 8:d#6:2 10:b5:2 12:a5:4',
+        ],
+      },
+    ],
+  },
+
+  // Plateforme d'instruments : pressé, horloger. Sol mineur, tic-tac sur chaque croche, pluck de rouage,
+  // bips de planning qui rappellent l'heure. 32 mesures (A, B, pont, B).
+  w5: {
+    bpm: 144, loop: true, swing: 0,
+    lead: 'tick', leadVel: 1, bassVoice: 'bass', compVoice: 'pluck', compVel: 0.4,
+    bass: '0:r:2 4:5:2 8:r:2 12:5:2',
+    comp: '2:2 6:1 10:2 14:1',
+    drums: { tk: 'x.......x.......', tc: '..x...x...x...x.', k: 'x...............', sh: '.o.o.o.o.o.o.o.o', bp: '..............o.' },
+    order: [0, 1, 2, 1],
+    sections: [
+      {
+        chords: ['Gm', 'Cm7', 'F7', 'Bbmaj7', 'Eb', 'Cm7', 'D7', 'Gm'],
+        drums: { tk: 'x...x...x...x...', tc: '..x...x...x...x.', k: 'x.......x.......', sh: '.o.o.o.o.o.o.o.o', bp: '..............o.' },
+        melody: [
+          '0:g5:1 1:bb5:1 2:d6:1 3:g6:1 4:d6:2 6:bb5:2 8:g5:2 10:bb5:2 12:d6:4',
+          '0:c6:1 1:eb6:1 2:g6:1 3:eb6:1 4:c6:2 6:g5:2 8:bb5:4 12:g5:4',
+          '0:f5:1 1:a5:1 2:c6:1 3:eb6:1 4:f6:2 6:eb6:2 8:c6:4 12:a5:4',
+          '0:bb5:2 2:d6:2 4:f6:2 6:a6:2 8:f6:4 12:d6:4',
+          '0:g5:1 1:bb5:1 2:eb6:2 4:g6:2 6:eb6:2 8:bb5:4 12:g5:4',
+          '0:g5:2 2:c6:2 4:eb6:2 6:g6:2 8:bb6:4 12:g6:4',
+          '0:a5:1 1:c6:1 2:d6:1 3:f#6:1 4:a6:4 8:f#6:2 10:d6:2 12:c6:4',
+          '0:d6:2 2:g6:2 4:bb6:4 8:g6:8',
+        ],
+      },
+      {
+        chords: ['Eb', 'Bb', 'Cm7', 'Gm', 'Ab', 'Eb', 'D7', 'D7'],
+        drums: { tk: 'x.x.x.x.x.x.x.x.', tc: '.o.o.o.o.o.o.o.o', k: 'x...x...x...x...', bp: '......o.......o.' },
+        melody: [
+          '0:eb6:2 2:g6:2 4:bb6:2 6:g6:2 8:eb6:4 12:bb5:4',
+          '0:d6:2 2:f6:2 4:bb6:2 6:f6:2 8:d6:4 12:bb5:4',
+          '0:c6:1 1:d6:1 2:eb6:2 4:g6:4 8:eb6:2 10:d6:2 12:c6:4',
+          '0:bb5:2 2:d6:2 4:g6:4 8:f6:2 10:d6:2 12:bb5:4',
+          '0:ab5:2 2:c6:2 4:eb6:2 6:ab6:2 8:eb6:4 12:c6:4',
+          '0:g5:2 2:bb5:2 4:eb6:4 8:g6:2 10:bb6:2 12:g6:4',
+          '0:f#6:2 2:a6:2 4:f#6:2 6:d6:2 8:c6:2 10:a5:2 12:f#5:4',
+          '0:a5:1 2:c6:1 4:d6:1 6:f#6:1 8:a6:8',
+        ],
+      },
+      {
+        chords: ['Gm', 'Gm', 'Eb', 'Eb', 'Cm7', 'D7', 'Gm', 'D7'],
+        drums: { tk: 'x...x...x...x...', tc: '..x...x...x...x.', bp: 'o.......o.......' },
+        comp: '4:2 12:1',
+        melody: [
+          '0:d6:1 4:d6:1 8:d6:1 12:d6:1',
+          '0:bb5:1 4:bb5:1 8:d6:1 12:g6:1',
+          '0:eb6:1 4:eb6:1 8:eb6:1 12:eb6:1',
+          '0:g5:1 4:bb5:1 8:eb6:1 12:g6:1',
+          '0:c6:2 4:eb6:2 8:g6:2 12:eb6:2',
+          '0:f#6:2 4:d6:2 8:a5:2 12:c6:2',
+          '0:bb5:1 2:d6:1 4:g6:2 8:d6:2 12:bb5:2',
+          '0:a5:1 2:c6:1 4:d6:1 6:f#6:1 8:a6:2 12:a5:1 14:a5:1',
+        ],
+      },
+    ],
+  },
+
+  // Serre et aquariums : aquatique et apaisé. Fa lydien, bulles (sinus qui montent), kalimba,
+  // bulles aléatoires en ambiance, coussin de nappes. 32 mesures (A, B, pont, B).
+  w6: {
+    bpm: 76, loop: true, swing: 0.06, ambient: 'bubbles',
+    lead: 'bubble', leadVel: 0.95, bassVoice: 'bass', compVoice: 'kalimba', compVel: 0.55, pad: 'pad',
+    bass: '0:r:6 8:5:4 12:3:4',
+    comp: '0:0 3:1 6:2 9:1 12:2 14:1',
+    drums: { sh: 'o.o.o.o.o.o.o.o.', dn: '........o.......' },
+    order: [0, 1, 2, 1],
+    sections: [
+      {
+        chords: ['Fmaj7', 'Am7', 'Bbmaj7', 'C', 'Fmaj7', 'Dm7', 'Gm7', 'C'],
+        melody: [
+          '0:a5:3 4:c6:2 6:e6:4 12:c6:4',
+          '2:e6:2 4:c6:2 6:a5:4 12:g5:4',
+          '0:d6:3 4:f6:2 6:a6:4 12:f6:4',
+          '0:g6:4 4:e6:2 6:c6:2 8:e6:4 12:g5:4',
+          '0:c6:2 2:f6:2 4:a6:6 12:g6:2 14:f6:2',
+          '0:d6:3 4:f6:2 6:a5:2 8:d6:4 12:c6:4',
+          '0:bb5:2 2:d6:2 4:g6:4 8:f6:2 10:d6:2 12:bb5:4',
+          '0:c6:4 4:e6:2 6:g6:2 8:e6:8',
+        ],
+      },
+      {
+        chords: ['Bbmaj7', 'C', 'Am7', 'Dm7', 'Bbmaj7', 'Gm7', 'Fmaj7', 'C'],
+        drums: { sh: 'o.o.o.o.o.o.o.o.', dn: '....o.......o...', k: 'o.......o.......' },
+        melody: [
+          '0:f6:4 4:d6:2 6:bb5:2 8:d6:6 14:f6:2',
+          '0:e6:3 4:g6:2 6:e6:2 8:c6:4 12:g5:4',
+          '0:c6:2 2:e6:2 4:a6:4 8:g6:2 10:e6:2 12:c6:4',
+          '0:a5:2 2:d6:2 4:f6:4 8:a6:4 12:f6:4',
+          '0:d6:2 2:f6:2 4:bb6:4 8:a6:4 12:f6:4',
+          '0:g6:3 4:d6:2 6:bb5:2 8:d6:4 12:g5:4',
+          '0:a5:2 2:c6:2 4:f6:6 12:e6:4',
+          '0:g5:2 2:c6:2 4:e6:4 8:g6:4 12:e6:4',
+        ],
+      },
+      {
+        chords: ['Dm7', 'Gm7', 'Bbmaj7', 'C', 'Dm7', 'Gm7', 'Am7', 'C'],
+        drums: { sh: 'o...o...o...o...' },
+        comp: '4:1 12:2',
+        melody: [
+          '0:a5:8 8:f5:8',
+          '2:bb5:2 4:d6:6 12:g5:4',
+          '0:d6:6 8:f6:4 12:d6:4',
+          '0:e6:4 4:g6:4 8:c6:8',
+          '0:f6:4 6:d6:2 8:a5:8',
+          '0:bb5:3 4:d6:2 6:g6:6 14:f6:2',
+          '0:e6:2 2:c6:2 4:a5:6 12:e6:4',
+          '0:g6:4 4:e6:4 8:c6:4 12:g5:4',
+        ],
+      },
+    ],
+  },
+
+  // QG du Grand Désordre : bancal et comique. Kazoo rond, basse de tuba, accords qui dérapent d'un
+  // demi-ton. Huit sections de 4 mesures ; trois d'entre elles citent seulement le rythme et le timbre
+  // des mondes précédents (pipette, déclics, convoyeur, tic-tac, bulles) avec de nouvelles notes.
+  w7: {
+    bpm: 112, loop: true, swing: 0.16,
+    lead: 'kazoo', leadVel: 1, bassVoice: 'oompah', compVoice: 'pluck', compVel: 0.45,
+    bass: '0:r:2 4:5:2 8:r:2 12:5:2',
+    comp: '2:1 6:2 10:1 14:2',
+    drums: { k: 'x.....x.x.......', dn: '....x..x....x...', sq: '.............o..' },
+    order: [0, 1, 2, 3, 4, 5, 6, 7],
+    sections: [
+      { // thème du désordre
+        chords: ['C', 'Db', 'C', 'G7'],
+        melody: [
+          '0:e5:2 2:g5:2 4:c6:2 6:g5:2 8:e5:2 10:g5:1 11:g5:1 12:c6:4',
+          '0:db6:2 2:ab5:2 4:f5:2 6:ab5:2 8:db6:4 12:c6:4',
+          '0:e5:2 2:g5:2 4:c6:2 6:e6:2 8:d6:2 10:b5:2 12:g5:4',
+          '0:b5:2 2:d6:2 4:f6:4 8:d6:2 10:b5:4 14:g5:2',
+        ],
+      },
+      { // clin d'oeil au monde 1 : pipette et marimba
+        chords: ['Em7', 'A7', 'Dmaj7', 'Gmaj7'],
+        lead: 'marimba', compVoice: 'marimba',
+        drums: { k: 'x.......x.......', t: '..x...x...x...x.', h: 'o.o.o.o.o.o.o.o.', sh: '.o.o.o.o.o.o.o.o' },
+        melody: [
+          '0:g5:2 3:b5:2 6:a5:2 8:e5:4 12:b5:2 14:d6:2',
+          '0:e6:2 3:c#6:2 6:a5:2 8:g5:4 12:e5:2 14:g5:2',
+          '0:f#5:2 3:a5:2 6:d6:2 8:c#6:4 12:a5:2 14:f#5:2',
+          '0:d6:2 3:b5:2 6:g5:2 8:b5:4 12:d6:4',
+        ],
+      },
+      { // le thème dérape
+        chords: ['C', 'Db', 'Eb', 'G7'],
+        melody: [
+          '0:e5:2 2:g5:2 4:c6:2 6:g5:2 8:e5:2 10:g5:1 11:g5:1 12:c6:2 14:db6:2',
+          '0:db6:2 2:ab5:2 4:f5:2 6:ab5:2 8:db6:4 12:eb6:4',
+          '0:eb6:2 2:g5:2 4:bb5:2 6:g5:2 8:eb6:4 12:d6:4',
+          '0:d6:2 2:f6:2 4:b5:4 8:g5:2 10:b5:2 12:d6:4',
+        ],
+      },
+      { // monde 2 et 3 : déclics d'obturateur et givre
+        chords: ['Am7', 'Fmaj7', 'Dm7', 'E7'],
+        lead: 'glass', compVoice: 'crystal',
+        drums: { k: 'o.......o.......', d: '....x.......x...', ic: '..o...o...o...o.' },
+        melody: [
+          '2:c6:3 6:e6:2 8:a6:4 14:g6:2',
+          '0:a5:4 6:c6:2 8:f6:3 12:e6:4',
+          '2:f6:3 6:d6:2 8:a5:4 14:c6:2',
+          '0:g#5:2 3:b5:2 6:e6:6 12:d6:4',
+        ],
+      },
+      { // l'autre thème : gamme qui s'emballe
+        chords: ['F', 'Gb', 'F', 'C7'],
+        melody: [
+          '0:f5:1 1:g5:1 2:a5:1 3:bb5:1 4:c6:1 5:d6:1 6:e6:1 7:f6:1 8:a6:4 12:f6:4',
+          '0:gb6:2 2:db6:2 4:bb5:4 8:gb5:4 12:bb5:4',
+          '0:a5:2 2:c6:2 4:f6:2 6:c6:2 8:a5:4 12:g5:4',
+          '0:e6:2 2:g6:2 4:bb6:4 8:g6:4 12:e6:4',
+        ],
+      },
+      { // monde 4 : convoyeur et bips
+        chords: ['Em7', 'A7', 'Dmaj7', 'Bm7'],
+        lead: 'beep', compVoice: 'felt',
+        drums: { k: 'x...x...x...x...', cv: 'x.ox.ox.x.ox.ox.', bp: '.......o.......x' },
+        melody: [
+          '0:b5:1 2:d6:1 4:g6:2 6:e6:2 8:d6:1 10:b5:1 12:e6:4',
+          '0:e6:1 2:g6:1 4:a6:2 6:g6:2 8:e6:1 10:c#6:1 12:e6:4',
+          '0:f#6:1 2:a6:1 4:d6:2 6:f#6:2 8:a5:1 10:d6:1 12:f#6:4',
+          '0:d6:1 2:b5:1 4:f#6:2 6:d6:2 8:b5:4 12:f#5:4',
+        ],
+      },
+      { // monde 5 : tic-tac, planning pressé
+        chords: ['Gm', 'D7', 'Gm', 'Bb'],
+        lead: 'tick', compVoice: 'pluck',
+        drums: { tk: 'x...x...x...x...', tc: '..x...x...x...x.', bp: '..............o.' },
+        melody: [
+          '0:d6:1 1:g6:1 2:bb6:1 3:g6:1 4:d6:2 6:bb5:2 8:g5:4 12:d6:4',
+          '0:a5:1 1:c6:1 2:f#6:1 3:c6:1 4:a5:2 6:d6:2 8:f#6:4 12:a6:4',
+          '0:bb5:2 2:g6:2 4:d6:2 6:bb5:2 8:g5:4 12:bb5:4',
+          '0:d6:2 2:f6:2 4:bb6:4 8:f6:2 10:d6:2 12:bb5:4',
+        ],
+      },
+      { // finale du thème, bulles de la serre en ambiance, boucle vers le début
+        chords: ['C', 'Db', 'D7', 'G7'],
+        ambient: 'bubbles',
+        melody: [
+          '0:e5:2 2:g5:2 4:c6:2 6:e6:2 8:g6:4 12:e6:4',
+          '0:db6:2 2:f6:2 4:ab6:4 8:f6:2 10:db6:2 12:ab5:4',
+          '0:d6:2 2:f#6:2 4:a6:4 8:c6:2 10:a5:2 12:f#5:4',
+          '0:g5:2 2:b5:2 4:d6:2 6:f6:2 8:b5:2 10:g5:2 12:g5:4',
+        ],
+      },
+    ],
+  },
+
+  // Combat final : épique mais bienveillant. Ré mineur qui s'ouvre sur Fa majeur, cuivre doux,
+  // cordes en contrechant, toms et cymbale douce. 64 mesures, plus riche que `boss`.
+  bossFinal: {
+    bpm: 156, loop: true, swing: 0,
+    lead: 'horn', leadVel: 1, bassVoice: 'bass', compVoice: 'pluck', compVel: 0.55, pad: 'strings',
+    counterVoice: 'strings', counterVel: 0.9,
+    bass: '0:r:2 2:r:2 4:r:2 6:r:2 8:r:2 10:r:2 12:5:2 14:r:2',
+    comp: '2:0 6:1 10:2 14:1',
+    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    order: [0, 1, 2, 3, 4, 1, 2, 4],
+    sections: [
+      { // motif
+        chords: ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm7', 'A'],
+        crash: true,
+        drums: { k: 'x...x...x...x...', s: '....o.......o...', h: 'x.o.x.o.x.o.x.o.' },
+        melody: [
+          '0:d5:4 4:a5:4 8:f5:2 10:a5:2 12:d6:4',
+          '0:d6:3 4:c6:1 5:bb5:3 8:f5:4 12:bb5:4',
+          '0:a5:4 4:c6:4 8:f6:4 12:e6:2 14:d6:2',
+          '0:e6:6 6:d6:2 8:c6:4 12:g5:4',
+          '0:f5:2 2:a5:2 4:d6:4 8:f6:4 12:a6:4',
+          '0:g6:3 4:f6:1 5:d6:3 8:bb5:4 12:d6:4',
+          '0:bb5:2 2:d6:2 4:g6:4 8:f6:2 10:d6:2 12:bb5:4',
+          '0:a5:2 2:c#6:2 4:e6:4 8:g6:2 10:e6:2 12:c#6:4',
+        ],
+      },
+      { // élan
+        chords: ['Dm', 'F', 'Gm', 'Dm', 'Bb', 'F', 'C', 'A'],
+        drums: { k: 'x..xx..xx..xx..x', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', tm: '..............x.' },
+        melody: [
+          '0:d6:2 2:f6:2 4:a6:4 8:g6:2 10:f6:2 12:d6:4',
+          '0:c6:2 2:f6:2 4:a6:4 8:f6:2 10:c6:2 12:a5:4',
+          '0:bb5:2 2:d6:2 4:g6:4 8:bb6:4 12:g6:4',
+          '0:a6:3 4:f6:1 5:d6:3 8:a5:4 12:d6:4',
+          '0:d6:2 2:f6:2 4:bb6:4 8:a6:2 10:f6:2 12:d6:4',
+          '0:c6:2 2:a5:2 4:f5:4 8:a5:2 10:c6:2 12:f6:4',
+          '0:g6:2 2:e6:2 4:c6:4 8:e6:2 10:g6:2 12:e6:4',
+          '0:e6:2 2:g6:2 4:a6:4 8:g6:2 10:e6:2 12:c#6:4',
+        ],
+      },
+      { // tutti, Fa majeur lumineux
+        chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Gm7', 'C'],
+        crash: true,
+        drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', cl: '....o.......o...' },
+        melody: [
+          '0:f6:4 4:c6:2 6:a5:2 8:c6:2 10:f6:2 12:a6:4',
+          '0:g6:3 4:e6:1 5:c6:3 8:e6:4 12:g6:4',
+          '0:f6:2 2:d6:2 4:a5:4 8:d6:2 10:f6:2 12:a6:4',
+          '0:bb6:4 4:a6:2 6:f6:2 8:d6:4 12:bb5:4',
+          '0:a6:2 2:f6:2 4:c6:2 6:f6:2 8:a6:4 12:g6:4',
+          '0:e6:2 2:g6:2 4:e6:2 6:c6:2 8:g5:4 12:c6:4',
+          '0:d6:2 2:f6:2 4:bb6:4 8:g6:2 10:f6:2 12:d6:4',
+          '0:c6:4 4:e6:4 8:g6:8',
+        ],
+        counter: ['0:c5:16', '0:e5:16', '0:f5:8 8:d5:8', '0:d5:16', '0:c5:8 8:f5:8', '0:g4:16', '0:bb4:16', '0:g4:8 8:e5:8'],
+      },
+      { // respiration : la flûte rassure
+        chords: ['Bb', 'F', 'Gm7', 'Dm', 'Bb', 'F', 'C', 'Csus'],
+        lead: 'flute', bassVoice: 'bass',
+        drums: { k: 'x.......x.......', h: '..o...o...o...o.' },
+        comp: '0:0 4:1 8:2 12:1',
+        melody: [
+          '0:d6:8 8:f6:4 12:d6:4',
+          '0:c6:6 8:a5:4 12:c6:4',
+          '0:bb5:4 4:d6:4 8:g6:6',
+          '0:f6:6 8:d6:4 12:a5:4',
+          '0:d6:4 4:f6:4 8:bb6:4 12:a6:4',
+          '0:f6:8 8:c6:4 12:a5:4',
+          '0:g5:4 4:c6:4 8:e6:4 12:g6:4',
+          '0:f6:4 4:e6:2 6:d6:2 8:c6:8',
+        ],
+        counter: ['0:f5:16', '0:a5:16', '0:g5:16', '0:f5:16', '0:f5:16', '0:a5:16', '0:g5:16', '0:g5:16'],
+      },
+      { // dernier élan
+        chords: ['Dm', 'Bb', 'F', 'C', 'Dm', 'Gm7', 'A', 'Dm'],
+        crash: true,
+        drums: { k: 'x..xx..xx..xx..x', s: '..x.x.x.x.x.x.x.', h: 'x.x.x.x.x.x.x.x.', tm: '............x.xx' },
+        melody: [
+          '0:d6:1 2:f6:1 4:a6:2 6:f6:2 8:d6:2 10:a5:2 12:d6:4',
+          '0:bb5:1 2:d6:1 4:f6:2 6:bb6:2 8:a6:2 10:f6:2 12:d6:4',
+          '0:a5:1 2:c6:1 4:f6:2 6:a6:2 8:c6:2 10:f6:2 12:a6:4',
+          '0:g6:2 2:e6:2 4:c6:2 6:e6:2 8:g6:4 12:g5:4',
+          '0:f6:2 2:a6:2 4:d6:2 6:f6:2 8:a5:2 10:d6:2 12:f6:4',
+          '0:g6:2 2:f6:2 4:d6:2 6:bb5:2 8:d6:2 10:g6:2 12:bb6:4',
+          '0:a6:4 4:g6:2 6:e6:2 8:c#6:4 12:e6:4',
+          '0:d6:2 2:a5:2 4:f6:2 6:d6:2 8:d6:8',
+        ],
+        counter: ['0:a4:16', '0:d5:16', '0:c5:16', '0:e5:16', '0:f5:16', '0:d5:16', '0:e5:16', '0:f5:16'],
+      },
+    ],
+  },
+
+  // Fin et générique : chaleureux, victorieux, bouclable. Sol majeur, marimba et cloches, flûte en
+  // contrechant dans la seconde moitié. 16 mesures ; la dominante finale ramène au début.
+  ending: {
+    bpm: 100, loop: true, swing: 0.05,
+    lead: 'marimba', leadVel: 1, bassVoice: 'bass', compVoice: 'pluck', compVel: 0.5, pad: 'pad',
+    counterVoice: 'flute', counterVel: 0.8,
+    bass: '0:r:3 4:r:1 6:5:2 8:r:3 12:5:2 14:o:2',
+    comp: '2:1 5:2 8:1 10:2 13:0',
+    drums: { k: 'x.......x.......', cl: '....o.......o...', sh: 'o.o.o.o.o.o.o.o.' },
+    order: [0, 1],
+    sections: [
+      {
+        chords: ['G', 'D', 'Em7', 'C', 'G', 'Bm7', 'Am7', 'D'],
+        melody: [
+          '0:g5:2 2:b5:2 4:d6:4 8:g6:4 12:e6:2 14:d6:2',
+          '0:f#6:4 4:a6:2 6:f#6:2 8:d6:4 12:a5:4',
+          '0:g6:3 4:e6:1 5:b5:3 8:e6:4 12:g6:4',
+          '0:e6:2 2:g6:2 4:c6:4 8:e6:6 14:d6:2',
+          '0:b5:2 2:d6:2 4:g6:4 8:b6:4 12:g6:4',
+          '0:f#6:3 4:d6:1 5:b5:3 8:d6:4 12:f#6:4',
+          '0:e6:2 2:c6:2 4:a5:4 8:c6:2 10:e6:2 12:a6:4',
+          '0:a6:4 4:f#6:2 6:d6:2 8:a5:6 14:d6:2',
+        ],
+      },
+      {
+        chords: ['C', 'G', 'Am7', 'D', 'Em7', 'Bm7', 'C', 'D7'],
+        crash: true,
+        melody: [
+          '0:g6:3 4:e6:1 5:c6:3 8:e6:4 12:g6:4',
+          '0:d6:2 2:g6:2 4:b6:4 8:a6:2 10:g6:2 12:d6:4',
+          '0:c6:2 2:e6:2 4:a6:6 12:g6:2 14:e6:2',
+          '0:f#6:3 4:a6:1 5:d6:3 8:a5:4 12:d6:4',
+          '0:e6:2 2:g6:2 4:b6:4 8:g6:2 10:e6:2 12:b5:4',
+          '0:d6:2 2:f#6:2 4:b6:4 8:a6:2 10:f#6:2 12:d6:4',
+          '0:e6:2 2:g6:2 4:c6:2 6:e6:2 8:g6:8',
+          '0:f#6:2 2:a6:2 4:d6:4 8:c6:2 10:a5:2 12:f#5:4',
+        ],
+        counter: ['0:g5:16', '0:b5:8 8:g5:8', '0:e5:16', '0:a5:16', '0:g5:8 8:b5:8', '0:f#5:16', '0:g5:8 8:e5:8', '0:a5:16'],
+      },
+    ],
+  },
 }
 
 // ---------------------------------------------------------------- séquenceur
@@ -546,6 +1101,7 @@ const NOTE_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
 const CHORD_TONES = {
   '': [0, 4, 7], m: [0, 3, 7], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11],
   7: [0, 4, 7, 10], sus: [0, 5, 7], dim: [0, 3, 6],
+  add9: [0, 4, 7, 14], m9: [0, 3, 7, 14], 6: [0, 4, 7, 9], aug: [0, 4, 8],
 }
 
 function noteMidi(name) {
@@ -578,9 +1134,15 @@ function prepare(tr) {
       const b = {
         chord: parseChord(c),
         drums: sec.drums || tr.drums,
-        steps: Array.from({ length: 16 }, () => ({ mel: [], bass: [], comp: [] })),
+        lead: sec.lead || tr.lead,
+        bassV: sec.bassVoice || tr.bassVoice,
+        compV: sec.compVoice || tr.compVoice,
+        ambient: sec.ambient || tr.ambient,
+        crash: !!sec.crash && i === 0,
+        steps: Array.from({ length: 16 }, () => ({ mel: [], bass: [], comp: [], ctr: [] })),
       }
       for (const e of parseEvents(sec.melody[i])) b.steps[e.step].mel.push(e)
+      for (const e of parseEvents(sec.counter && sec.counter[i])) b.steps[e.step].ctr.push(e)
       for (const e of parseEvents(sec.bass || tr.bass)) b.steps[e.step].bass.push(e)
       for (const e of parseEvents(sec.comp || tr.comp)) b.steps[e.step].comp.push(e)
       tr.bars.push(b)
@@ -599,6 +1161,8 @@ function scheduleStep(s) {
   const j = () => rand(-0.003, 0.003)
 
   if (st === 0 && tr.hum) hum(mtof(bar.chord.pc + 48), t, 16 * sd, out)
+  if (st === 0 && bar.ambient) AMBIENT[bar.ambient](t, 16 * sd, out)
+  if (st === 0 && bar.crash) DRUMS.cr(t, 1, out)
   if (st === 0 && tr.pad) {
     const ch = bar.chord
     ch.tones.slice(0, 3).forEach((iv) => VOICES[tr.pad](mtof(ch.pc + 60 + iv), t, 16 * sd * 0.98, 0.7, out))
@@ -606,7 +1170,7 @@ function scheduleStep(s) {
 
   for (const e of cell.mel) {
     const m = noteMidi(e.x)
-    if (m != null) VOICES[tr.lead](mtof(m), t + j(), (e.len || 2) * sd * 0.95, tr.leadVel * rand(0.9, 1.05), out)
+    if (m != null) VOICES[bar.lead](mtof(m), t + j(), (e.len || 2) * sd * 0.95, tr.leadVel * rand(0.9, 1.05), out)
   }
   for (const e of cell.bass) {
     const ch = bar.chord
@@ -615,13 +1179,17 @@ function scheduleStep(s) {
     else if (e.x === 'o') iv = 12
     else if (e.x === '3') iv = ch.tones[1]
     else if (e.x === '7') iv = ch.tones[3] != null ? ch.tones[3] : 10
-    VOICES[tr.bassVoice](mtof(ch.pc + 36 + iv), t, (e.len || 2) * sd, 0.9, out)
+    VOICES[bar.bassV](mtof(ch.pc + 36 + iv), t, (e.len || 2) * sd, 0.9, out)
+  }
+  for (const e of cell.ctr) {
+    const m = noteMidi(e.x)
+    if (m != null) VOICES[tr.counterVoice || tr.lead](mtof(m), t + j(), (e.len || 4) * sd * 0.95, (tr.counterVel || 0.6) * rand(0.9, 1.05), out)
   }
   for (const e of cell.comp) {
     const ch = bar.chord
     const idx = +e.x
     const iv = ch.tones[idx % ch.tones.length] + 12 * Math.floor(idx / ch.tones.length)
-    VOICES[tr.compVoice](mtof(ch.pc + 60 + iv), t + j(), (e.len || 2) * sd, tr.compVel * rand(0.85, 1.05), out)
+    VOICES[bar.compV](mtof(ch.pc + 60 + iv), t + j(), (e.len || 2) * sd, tr.compVel * rand(0.85, 1.05), out)
   }
   const dr = bar.drums
   for (const k in dr) {
@@ -858,6 +1426,84 @@ const SFX = {
   pause(t, o) {
     bell(659, t, 0.1, 0.35, o)
     bell(494, t + 0.1, 0.1, 0.5, o)
+  },
+  // --- mondes 3 à 7 et fin (D12)
+  slip(t, o) { // glissade sur la glace : couinement doux qui descend, léger frottement
+    tone({ f0: 1500, f1: 820, t, dur: 0.34, peak: 0.07, a: 0.03, vib: { rate: 17, cents: 35 }, filter: { f0: 3000 }, dest: o })
+    noise({ t, dur: 0.34, peak: 0.07, a: 0.04, filter: { type: 'bandpass', f0: 3600, f1: 2000, q: 1.1 }, dest: o })
+  },
+  vent(t, o) { // souffle d'azote qui porte : souffle montant, assez court
+    noise({ t, dur: 0.65, peak: 0.13, a: 0.18, filter: { type: 'bandpass', f0: 450, f1: 1500, q: 0.9 }, dest: o })
+    tone({ f0: 210, f1: 340, type: 'triangle', t, dur: 0.6, peak: 0.05, a: 0.2, filter: { f0: 700 }, dest: o })
+    noise({ t: t + 0.1, dur: 0.45, peak: 0.025, a: 0.15, filter: { type: 'highpass', f0: 5500 }, dest: o })
+  },
+  doorOpen(t, o) { // clac de verrou, coulissement, petite note de validation
+    noise({ t, dur: 0.03, peak: 0.12, a: 0.001, filter: { type: 'bandpass', f0: 1800, q: 1.2 }, dest: o })
+    tone({ f0: 140, f1: 80, t, dur: 0.12, peak: 0.2, a: 0.003, dest: o })
+    noise({ t: t + 0.08, dur: 0.4, peak: 0.1, a: 0.08, filter: { type: 'bandpass', f0: 350, f1: 950, q: 0.8 }, dest: o })
+    bell(1047, t + 0.4, 0.09, 0.4, o)
+    bell(1568, t + 0.5, 0.09, 0.6, o)
+  },
+  readerBeep(t, o) { // « bip » franc mais rond du lecteur, avec un trait de lumière
+    tone({ f0: 2300, t, dur: 0.11, peak: 0.1, a: 0.002, dest: o })
+    tone({ f0: 2300, type: 'square', t, dur: 0.1, peak: 0.02, a: 0.002, filter: { f0: 3000 }, dest: o })
+    noise({ t: t - 0.002, dur: 0.05, peak: 0.025, a: 0.01, filter: { type: 'bandpass', f0: 5000, q: 2 }, dest: o })
+  },
+  agendaTick(t, o) { // deux tics secs : le créneau va basculer
+    tone({ f0: 1350, t, dur: 0.035, peak: 0.1, a: 0.001, dest: o })
+    tone({ f0: 1350, t: t + 0.085, dur: 0.035, peak: 0.08, a: 0.001, dest: o })
+  },
+  agendaSwap(t, o) { // bascule : clac grave, arpège court montant puis descendant
+    tone({ f0: 160, f1: 90, t, dur: 0.1, peak: 0.18, a: 0.003, dest: o })
+    tone({ f0: 520, f1: 780, t, dur: 0.1, peak: 0.1, a: 0.004, dest: o })
+    tone({ f0: 780, f1: 520, t: t + 0.09, dur: 0.12, peak: 0.09, a: 0.004, dest: o })
+    noise({ t, dur: 0.025, peak: 0.08, a: 0.001, filter: { type: 'bandpass', f0: 2400, q: 1 }, dest: o })
+  },
+  splash(t, o) { // entrée dans l'eau : clapot et bulles
+    noise({ t, dur: 0.38, peak: 0.13, a: 0.01, filter: { type: 'bandpass', f0: 1400, f1: 450, q: 0.7 }, dest: o })
+    tone({ f0: 130, f1: 65, t, dur: 0.16, peak: 0.16, a: 0.004, dest: o })
+    for (let i = 0; i < 4; i++) {
+      const f = rand(600, 1300)
+      tone({ f0: f, f1: f * 1.3, glide: 0.07, t: t + 0.08 + i * 0.07 + rand(0, 0.03), dur: 0.12, peak: 0.05, a: 0.004, dest: o })
+    }
+  },
+  swim(t, o) { // brasse : petit remous et une bulle
+    noise({ t, dur: 0.24, peak: 0.07, a: 0.07, filter: { type: 'bandpass', f0: 500, f1: 1000, q: 0.9 }, dest: o })
+    const f = rand(700, 1000)
+    tone({ f0: f, f1: f * 1.3, glide: 0.07, t: t + 0.12, dur: 0.12, peak: 0.06, a: 0.004, dest: o })
+  },
+  bounce(t, o) { // boing de plante-tremplin
+    tone({ f0: 180, f1: 620, t, dur: 0.32, peak: 0.19, a: 0.008, vib: { rate: 22, cents: 40 }, filter: { f0: 2200 }, dest: o })
+    tone({ f0: 360, f1: 1240, type: 'triangle', t, dur: 0.26, peak: 0.04, a: 0.008, dest: o })
+    noise({ t, dur: 0.05, peak: 0.06, filter: { type: 'bandpass', f0: 900, q: 0.8 }, dest: o })
+  },
+  crumble(t, o) { // pile de dossiers : froissements de papier et petites chutes sourdes
+    for (let i = 0; i < 9; i++) {
+      const at = t + i * 0.07 + rand(0, 0.04)
+      noise({ t: at, dur: 0.08, peak: 0.09 - i * 0.006, a: 0.003, filter: { type: 'bandpass', f0: rand(1800, 3600), q: 0.8 }, dest: o })
+      if (i % 3 === 1) tone({ f0: rand(130, 190), f1: 70, t: at, dur: 0.12, peak: 0.12, a: 0.003, dest: o })
+    }
+    noise({ t, dur: 0.7, peak: 0.04, a: 0.1, filter: { f0: 600, f1: 250 }, dest: o })
+  },
+  wave(t, o) { // vague au sol : grondement grave qui se propage
+    tone({ f0: 100, f1: 55, t, dur: 0.55, peak: 0.2, a: 0.02, dest: o })
+    noise({ t, dur: 0.7, peak: 0.16, a: 0.08, filter: { f0: 500, f1: 130, t: 0.7, q: 0.6 }, dest: o })
+    noise({ t: t + 0.05, dur: 0.12, peak: 0.1, a: 0.002, filter: { type: 'bandpass', f0: 900, q: 0.8 }, dest: o })
+  },
+  dash(t, o) { // charge d'un boss : élan qui monte, puis passage
+    tone({ f0: 90, f1: 240, type: 'sawtooth', t, dur: 0.55, peak: 0.09, a: 0.25, filter: { f0: 300, f1: 1100, t: 0.55 }, dest: o })
+    noise({ t, dur: 0.6, peak: 0.16, a: 0.3, filter: { type: 'bandpass', f0: 350, f1: 2200, q: 0.9 }, dest: o })
+    tone({ f0: 110, f1: 60, t: t + 0.55, dur: 0.15, peak: 0.16, a: 0.004, dest: o })
+  },
+  grail(t, o) { // obtention du Graal : roulement, arpège ascendant, accord plein, scintillement (~3,6 s)
+    tone({ f0: 110, f1: 60, t, dur: 0.3, peak: 0.24, a: 0.004, dest: o })
+    tone({ f0: 110, f1: 60, t: t + 0.9, dur: 0.4, peak: 0.24, a: 0.004, dest: o })
+    ;[392, 523, 659, 784, 1047, 1319, 1568].forEach((f, i) => bell(f, t + 0.2 + i * 0.12, 0.13, 0.7, o))
+    ;[523, 659, 784, 1047].forEach((f) => bell(f, t + 1.1, 0.1, 2.2, o))
+    ;[262, 330, 392, 523].forEach((f) => tone({ f0: f, type: 'triangle', t: t + 0.9, dur: 2.7, peak: 0.07, a: 0.35, hold: true, rel: 1.2, filter: { f0: 1000 }, dest: o }))
+    ;[1568, 2093, 1319, 2349, 1760, 2637].forEach((f, i) => bell(f, t + 1.6 + i * 0.25, 0.06, 0.9, o))
+    noise({ t: t + 1.0, dur: 2, peak: 0.02, a: 0.4, filter: { type: 'bandpass', f0: 6500, q: 1.5 }, dest: o })
+    bell(2093, t + 3.0, 0.08, 1.0, o)
   },
 }
 

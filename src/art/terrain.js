@@ -1,6 +1,6 @@
 // renderTerrain : dessine '#' (blocs fusionnés), '=' (planches) et '~' (plateforme floue décorative) d'une couche,
 // en morceaux <= 2048 px de large.
-import { makeCanvas as makeArtCanvas, register, grainOver, getArtScale, rrect, alpha, hash2 } from './util.js';
+import { makeCanvas as makeArtCanvas, register, grainOver, getArtScale, rrect, alpha, hash2, lin } from './util.js';
 
 // Le terrain des grands niveaux est plafonné à 1,5× pour limiter la mémoire graphique.
 const makeCanvas = (w, h) => makeArtCanvas(w, h, Math.min(getArtScale(), 1.5));
@@ -51,6 +51,74 @@ function ghostPlank(c, x, y, w, seed, g) {
   c.restore();
 }
 
+// Glace 'i' : bloc plein (celui du thème) givré par-dessus, dans tous les thèmes. Teinte bleu glacé sur toute la case,
+// dessus blanc-bleu épais à bord de cristaux (très visible), éclats diagonaux et petites stalactites sous le dessus.
+function frostCell(c, col, row, exposed, nb) {
+  const h = (k) => hash2(col, row, 400 + k);
+  c.fillStyle = 'rgba(150,215,245,0.5)';
+  c.fillRect(-4, -4, 72, 72);
+  // chaque case de glace se lit comme un cube : liseré blanc, ombre bleue à l'intérieur
+  c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(40,110,180,0.55)';
+  c.lineWidth = 2;
+  c.beginPath();
+  rrect(c, 6, 6, 52, 52, 7);
+  c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.9)';
+  c.lineWidth = 2.4;
+  c.beginPath();
+  rrect(c, 3, 3, 58, 58, 8);
+  c.stroke();
+  c.fillStyle = lin(c, 0, 0, 64, 64, [[0, 'rgba(255,255,255,0.45)'], [0.5, 'rgba(255,255,255,0)'], [1, 'rgba(120,190,235,0.3)']]);
+  c.fillRect(-4, -4, 72, 72);
+  // éclats diagonaux
+  c.strokeStyle = 'rgba(255,255,255,0.6)';
+  c.lineWidth = 2;
+  c.lineCap = 'round';
+  c.beginPath();
+  const a = 6 + h(1) * 18, b = 30 + h(2) * 20;
+  c.moveTo(a, 24); c.lineTo(a + 14, 10 + 24);
+  c.moveTo(b, 44); c.lineTo(b + 9, 36);
+  c.stroke();
+  c.strokeStyle = 'rgba(70,150,210,0.45)';
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.moveTo(a + 3, 30); c.lineTo(a + 8, 36);
+  c.stroke();
+  if (exposed) {
+    // couche de givre épaisse en haut, bord denté
+    c.beginPath();
+    c.moveTo(-4, -6);
+    c.lineTo(68, -6);
+    c.lineTo(68, 12);
+    for (let x = 64; x >= 0; x -= 8) {
+      const k = hash2(col * 8 + x / 8, row, 410);
+      c.lineTo(x + 2, 14 + (x % 16 ? 3 : 0) + k * 7);
+      c.lineTo(x - 2, 11 + k * 3);
+    }
+    c.lineTo(-4, 12);
+    c.closePath();
+    c.fillStyle = '#eefaff';
+    c.fill();
+    c.strokeStyle = '#7fc4ea';
+    c.lineWidth = 2;
+    c.stroke();
+    c.fillStyle = '#ffffff';
+    c.fillRect(-4, -4, 72, 4);
+    c.fillStyle = 'rgba(100,180,230,0.35)';
+    c.fillRect(-4, 8, 72, 2);
+    // paillettes de cristal
+    c.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      const x = 6 + i * 16 + h(10 + i) * 6, y = 3 + h(20 + i) * 5;
+      c.beginPath();
+      c.moveTo(x, y - 3); c.lineTo(x + 1.6, y); c.lineTo(x, y + 3); c.lineTo(x - 1.6, y);
+      c.closePath();
+      c.fill();
+    }
+  }
+}
+
 export function renderTerrain(scene, rows, themeId, keyPrefix) {
   const th = getTheme(themeId).terrain;
   const H = rows.length;
@@ -63,10 +131,11 @@ export function renderTerrain(scene, rows, themeId, keyPrefix) {
     if (col < 0 || col >= W || row < 0) return '.';
     const r = rows[Math.min(row, H - 1)]; // le sol se prolonge sous la dernière ligne
     const ch = r && r[col];
-    if (row >= H) return ch === '#' ? '#' : '.';
+    if (row >= H) return ch === '#' || ch === 'i' ? ch : '.';
     return ch || '.';
   };
-  const solid = (c, r) => at(c, r) === '#';
+  const solid = (c, r) => at(c, r) === '#' || at(c, r) === 'i'; // 'i' (glace) fusionne avec '#'
+  const isIce = (c, r) => at(c, r) === 'i';
 
   let idx = 0;
   for (let c0 = 0; c0 < W; c0 += CHUNK_COLS) {
@@ -74,7 +143,7 @@ export function renderTerrain(scene, rows, themeId, keyPrefix) {
     const wPx = (c1 - c0) * TILE;
     // chunk vide ?
     let any = false;
-    for (let r = 0; r < H && !any; r++) for (let c = c0; c < c1; c++) if (at(c, r) === '#' || at(c, r) === '=' || at(c, r) === '~') { any = true; break; }
+    for (let r = 0; r < H && !any; r++) for (let c = c0; c < c1; c++) if (at(c, r) === '#' || at(c, r) === 'i' || at(c, r) === '=' || at(c, r) === '~') { any = true; break; }
     if (!any) { idx++; continue; }
 
     const ox = c0 * TILE;
@@ -117,7 +186,9 @@ export function renderTerrain(scene, rows, themeId, keyPrefix) {
         if (!solid(c, r)) continue;
         cc.save();
         cc.translate(c * TILE - ox, r * TILE);
-        th.paintCell(cc, c, r, info(c, r));
+        const nb = info(c, r);
+        th.paintCell(cc, c, r, nb);
+        if (isIce(c, r)) frostCell(cc, c, r, !isIce(c, r - 1) && !solid(c, r - 1), nb);
         cc.restore();
       }
     }

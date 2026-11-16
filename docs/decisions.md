@@ -266,6 +266,77 @@ export function applyBossResult(save, worldId, worlds)     // boss vaincu → bo
 - Piste `w2` (salle d'imagerie : mystérieux et feutré, cliquetis d'obturateur, petites notes de verre).
 - Bruitages `beamWarn`, `beamFire`, `focus` (mise au point du boss), `darkIn` (entrée dans une chambre noire).
 
+## D12 — Mondes 3 à 7, boss génériques et fin du jeu (16/11/2026)
+
+### Nouvelles cases de niveau (complète D2 ; utilisables dans tous les mondes)
+
+| Car. | Élément | Comportement |
+|---|---|---|
+| `i` | **glace** | bloc plein comme `#`, mais glissant : sur la glace, Lumi accélère et freine 4 fois moins vite. Dessiné par `renderTerrain` (dessus givré). |
+| `v` | **évent d'azote** | case non solide, posée sur un sol ; souffle une colonne d'air vers le haut jusqu'au premier bloc plein (au plus 8 cases). Dans la colonne, une chute est freinée, et en saut plané Lumi **monte**. |
+| `<` `>` | **tapis convoyeur** | bloc plein qui entraîne vers la gauche / la droite ce qui est posé dessus (Lumi et ennemis). |
+| `O` | **centrifugeuse** | plateforme de 2 tuiles qui tourne en cercle ; la case est le **centre** du cercle (rayon `rangeTiles`, 2 par défaut ; `periodSec` 6 par défaut ; réglables dans `platforms`). |
+| `D` | **porte** | bloc plein ; s'efface quand une lamelle touche un lecteur `R` à 16 colonnes ou moins (toutes les portes à portée s'ouvrent, et restent ouvertes). |
+| `R` | **lecteur de code-barres** | cible non solide fixée au mur, à toucher avec une lamelle. Au moins un `R` doit être à 16 colonnes ou moins de chaque `D`. |
+| `1` `2` | **blocs d'agenda** | blocs pleins à créneaux : les `1` sont solides pendant le créneau A, les `2` pendant le créneau B ; les créneaux alternent toutes les 2,5 s, avec 0,6 s de clignotement avant chaque bascule. |
+| `w` | **eau** | volume d'eau non solide : gravité réduite, chute lente, chaque appui sur saut donne une brasse vers le haut, course ralentie, pas de saut plané. Les flotteurs `b` y nagent. |
+| `t` | **plante-tremplin** | bloc plein ; atterrir dessus propulse Lumi d'environ 7 tuiles. |
+| `c` | **pile de dossiers** | bloc plein qui tremble 0,5 s après que Lumi s'y pose, tombe, puis réapparaît 3 s plus tard (si la case est libre). |
+
+Repères de level design : glace sans trou de plus de 2 tuiles au bout d'une glissade ; évent de 3 à 8 cases de haut ; portes jamais bloquantes sans lecteur visible avant ; blocs d'agenda : jamais de saut obligatoire sur un bloc qui va disparaître sans un bloc de l'autre créneau à côté ; eau : au moins 2 cases de surface libre pour sortir.
+
+### Apparence des ennemis par thème (complète D11, même comportement)
+
+| Thème | `a` marcheur | `b` flotteur | `p` rouleur |
+|---|---|---|---|
+| `w3` Biobanque −80 °C | `givron` (bloc de givre grincheux) | `flocon` | `tube-orphelin` (tube sans étiquette) |
+| `w4` Labo d'analyses | `bouchon` (bouchon de tube) | `codebarre` (code-barres illisible) | `rack` (petit portoir à roulettes) |
+| `w5` Plateforme d'instruments | `doublon` (réservation en double) | `notif` (notification qui sonne) | `horloge` |
+| `w6` Serre & aquariums | `puceron` | `poisson` (poisson-bulle) | `escargot` |
+| `w7` QG du Grand Désordre | `tableur` (feuille de tableur) | `postit` | `classeur` |
+
+Tailles et frames comme D11 : marcheur 72×56 (`walk-0` `walk-1` `stun`, origine 0.5,1), flotteur 64×64 (`float-0` `float-1` `pop`), rouleur 72×72 (`roll` `stun`).
+
+### Boss génériques (`"boss"` d'une arène)
+
+| `boss` | Monde | Déplacement | Vulnérable | Attaques |
+|---|---|---|---|---|
+| `congelo` — Le Congélateur en alarme | w3 | fixe au sol (ancre `K` bas-centre) | **en haut** (porte du haut ouverte) | salve de glaçons en cloche, vague de givre au sol (à sauter), Givrons |
+| `automate` — L'Automate emballé | w4 | au sol, charge d'un bout à l'autre de l'arène (à sauter) | en haut (capot ouvert) | charge, salve de tubes, Bouchons |
+| `sequenceur` — Le Séquenceur surbooké | w5 | fixe au sol | en haut | pluie de blocs d'agenda annoncée par des marques au plafond, vague au sol, Doublons |
+| `plante` — La Plante non référencée | w6 | fixe au sol (enracinée) | en haut (fleur ouverte) | salve de graines, racines qui jaillissent du sol (annoncées), Pucerons |
+| `desordre` — Le Grand Désordre | w7 | vole et patrouille (ancre `K` = centre), descend pour être vulnérable | **en bas** (cœur de la pile) | pluie de papiers, salve de classeurs, rayons de scanner, Post-it ; 9 PV, 3 phases |
+
+- Texture du boss : clé = nom du boss, 320×288, frames `idle` `charge` `open` `hurt` `ko`, origine 0.5,1 pour un boss au sol, 0.5,0.5 pour le Grand Désordre. En `open`, la zone vulnérable est évidente (les 110 px du haut pour un boss au sol, les 140 px du bas pour le Grand Désordre).
+- Projectiles : `<boss>-proj` 48×48 (une seule frame, origine centre).
+- Vague au sol : `<boss>-wave` 96×64 (origine 0.5,1).
+- Marque d'annonce au plafond et colonne : réutiliser `beam` (frames `warn` `fire`), teinté par le code.
+- Arènes : 20×11 comme D2 ; pour un boss au sol, laisser libres les 5 colonnes autour de `K` ; plateformes `=` en ligne 7 pour atteindre le haut du boss ; pour `automate`, sol plat sur toute la largeur (il charge d'un mur à l'autre).
+
+### Textures par monde, chargées à la demande (complète D4)
+
+Le temps de démarrage ne doit pas grandir avec chaque monde : seules les textures communes (Lumi, interface, carte, histoire, médaillons, effets, monde 1) sont créées au démarrage. Le reste se crée en entrant dans un monde :
+
+```js
+// src/art/index.js
+export async function ensureWorldArt(scene, worldId) // idempotent ; charge ./world-<id>.js, enregistre ses thèmes, crée ses textures
+```
+
+Module de monde `src/art/world-wN.js` :
+
+```js
+export const themes = { wN: { /* même forme que theme-w1 */ }, 'micro-wN': { /* … */ } };
+export function makeSprites(scene) { /* ennemis, boss, projectiles, tuiles spéciales du monde */ }
+```
+
+Tuiles spéciales **communes**, créées au démarrage dans `src/art/tiles.js` (le monde 7 réutilise toutes les mécaniques), dans un style neutre qui va avec tous les thèmes ; `beam` devient aussi commune. La glace n'a pas de texture propre (elle passe par `renderTerrain`, case `i`) ; `vent` 64×64 (`vent-0` `vent-1`) ; `conveyor` 64×64 (`run-0` `run-1` `run-2`, flèche vers la droite, le code retourne pour `<`) ; `rotor` 128×32 ; `door` 64×64 (`closed` `open`) ; `reader` 64×64 (`off` `on`) ; `agenda` 64×64 (`slot1` `slot2`) ; `water` 64×64 (`surface-0` `surface-1` `body`) ; `tramp` 64×64 (`idle` `squash`) ; `crumble` 64×64 (`idle` `shake`).
+
+### Fin du jeu et récompenses
+
+- Vaincre le Grand Désordre donne le **Graal** (logo LabCollector doré, `applyBossResult` le gère déjà), puis une scène de fin : planches `story-end` (960×440, frames `1` `2` `3` : le Grand Désordre vaincu et ses papiers classés ; Lumi brandit le logo doré ; l'institut en ordre, chaque add-on à sa place), textes FR/EN, générique, retour à la carte.
+- **Lumi doré** : texture `lumi-gold` (mêmes frames que `lumi`), débloquée à 100 % de complétion ; le choix du skin est un réglage (pas dans la sauvegarde), proposé dans la Collection.
+- Niveaux bonus `w2-bonus` … `w7-bonus` : même contrat que `w1-bonus`.
+
 ## D10 — Rendu HD (16/11/2026)
 
 - Les scènes, la physique, les niveaux et le contrat D4 restent en **coordonnées logiques 1280×720**.

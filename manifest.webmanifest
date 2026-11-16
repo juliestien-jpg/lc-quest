@@ -1,0 +1,17 @@
+{
+  "name": "LabCollector Quest",
+  "short_name": "LC Quest",
+  "description": "Lumi et le Grand Désordre : un jeu de plateforme autour de LabCollector.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1e3440",
+  "theme_color": "#1e3440",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

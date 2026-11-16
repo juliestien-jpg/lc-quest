@@ -21,31 +21,31 @@
       "map": { "x": 350, "y": 350 }
     },
     {
-      "id": "w3", "addon": "logger", "theme": "w3", "playable": false,
+      "id": "w3", "addon": "logger", "theme": "w3", "playable": true,
       "levels": ["w3-1", "w3-2", "w3-3"], "boss": "w3-boss", "bonus": "w3-bonus",
       "unlock": { "coins": 320, "boss": "w2", "addons": 0 },
       "map": { "x": 550, "y": 470 }
     },
     {
-      "id": "w4", "addon": "lsm", "theme": "w4", "playable": false,
+      "id": "w4", "addon": "lsm", "theme": "w4", "playable": true,
       "levels": ["w4-1", "w4-2", "w4-3"], "boss": "w4-boss", "bonus": "w4-bonus",
       "unlock": { "coins": 480, "boss": "w3", "addons": 0 },
       "map": { "x": 735, "y": 320 }
     },
     {
-      "id": "w5", "addon": "scheduler", "theme": "w5", "playable": false,
+      "id": "w5", "addon": "scheduler", "theme": "w5", "playable": true,
       "levels": ["w5-1", "w5-2", "w5-3"], "boss": "w5-boss", "bonus": "w5-bonus",
       "unlock": { "coins": 640, "boss": "w4", "addons": 0 },
       "map": { "x": 940, "y": 440 }
     },
     {
-      "id": "w6", "addon": "plants", "theme": "w6", "playable": false,
+      "id": "w6", "addon": "plants", "theme": "w6", "playable": true,
       "levels": ["w6-1", "w6-2", "w6-3"], "boss": "w6-boss", "bonus": "w6-bonus",
       "unlock": { "coins": 800, "boss": "w5", "addons": 0 },
       "map": { "x": 1110, "y": 290 }
     },
     {
-      "id": "w7", "addon": null, "grail": true, "theme": "w7", "playable": false,
+      "id": "w7", "addon": null, "grail": true, "theme": "w7", "playable": true,
       "levels": ["w7-1", "w7-2", "w7-3"], "boss": "w7-boss", "bonus": "w7-bonus",
       "unlock": { "coins": 960, "boss": null, "addons": 6 },
       "map": { "x": 880, "y": 175 }

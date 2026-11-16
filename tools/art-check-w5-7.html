@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verification art mondes 5 a 7 et fin</title>
+<style>
+  body { margin: 0; background: #1e3440; color: #fffaf0; font: 15px/1.4 "Trebuchet MS", "Segoe UI", Arial, sans-serif; }
+  header {  background: #14262f; padding: 8px 16px; border-bottom: 2px solid #8CC63F; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  header a, header button, header select { color: #fffaf0; background: #2a4654; border: 1px solid #5b7a89; border-radius: 8px; padding: 10px 14px; min-height: 48px; box-sizing: border-box; text-decoration: none; font: inherit; cursor: pointer; }
+  #errs { background: #7a1f1a; padding: 8px 16px; display: none; white-space: pre-wrap; font: 13px monospace; }
+  main { padding: 16px; }
+  h2 { margin: 26px 0 8px; font-size: 17px; border-bottom: 1px solid #5b7a89; padding-bottom: 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; font-size: 11px; color: #cfe0e6; }
+  figure canvas { display: block; margin: 0 auto 3px; max-width: 100%; background: #fffaf0; }
+  body.dark figure canvas { background: #243b46; }
+  .prev { overflow-x: auto; border: 1px solid #5b7a89; border-radius: 8px; }
+  .prev canvas { display: block; width: 100%; height: auto; }
+  .prev.full canvas { width: auto; }
+</style>
+</head>
+<body>
+<header>
+  <b>Art mondes 5 a 7 + fin</b>
+  <span id="stat">chargement...</span>
+  <a href="?hd=1">1x</a><a href="?hd=2">HD 2x</a>
+  <a href="?hd=1&only=w5">w5</a><a href="?hd=1&only=w6">w6</a><a href="?hd=1&only=w7">w7</a><a href="?hd=1&only=end">fin</a>
+  <select id="bg"><option value="">fond clair</option><option value="dark">fond sombre</option></select>
+</header>
+<div id="errs"></div>
+<main id="out"></main>
+<div id="phaser" style="position:absolute;left:-9999px;top:0;width:16px;height:16px"></div>
+<script src="../vendor/phaser.min.js"></script>
+<script type="module">
+import { setArtScale } from '../src/art/util.js';
+import { makeLumi } from '../src/art/lumi.js';
+import { THEMES } from '../src/art/themes.js';
+import { renderTerrain } from '../src/art/terrain.js';
+import { renderBackground } from '../src/art/background.js';
+
+const qs = new URLSearchParams(location.search);
+const HD = Math.min(2, Math.max(1, +(qs.get('hd') || 1) || 1));
+setArtScale(HD);
+const only = qs.get('only');
+const errs = document.getElementById('errs');
+const showErr = (m) => { errs.style.display = 'block'; errs.textContent += m + '\n'; };
+window.addEventListener('error', (e) => showErr('Erreur : ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'));
+window.addEventListener('unhandledrejection', (e) => showErr('Promesse rejetee : ' + (e.reason && e.reason.stack || e.reason)));
+document.getElementById('bg').onchange = (e) => { document.body.className = e.target.value; };
+
+function el(tag, attrs, ...kids) { const n = document.createElement(tag); Object.assign(n, attrs || {}); for (const k of kids) n.append(k); return n; }
+const ZOOM = +(qs.get('zoom') || 1);
+function frameCanvas(tex, name, zoom = ZOOM) {
+  const f = tex.get(name), src = tex.getSourceImage(), k = f.logicalScale || 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(f.cutWidth * k); c.height = Math.round(f.cutHeight * k);
+  c.getContext('2d').drawImage(src, f.cutX, f.cutY, c.width, c.height, 0, 0, c.width, c.height);
+  c.style.width = f.cutWidth * zoom + 'px';
+  return c;
+}
+function showTexture(scene, out, key) {
+  const tex = scene.textures.get(key);
+  const names = tex.getFrameNames();
+  const si = tex.getSourceImage();
+  out.append(el('h2', { textContent: key + (names.length ? ' (' + names.length + ' frames) ' : ' ') + si.width + 'x' + si.height }));
+  const row = el('div', { className: 'row' });
+  if (names.length) for (const n of names) row.append(el('figure', {}, frameCanvas(tex, n), document.createTextNode(key + ' / ' + n)));
+  else {
+    const c = document.createElement('canvas'); c.width = si.width; c.height = si.height;
+    c.getContext('2d').drawImage(si, 0, 0);
+    c.style.width = (si.width / (si.hdScale || 1)) + 'px';
+    row.append(el('figure', {}, c, document.createTextNode(key)));
+  }
+  out.append(row);
+}
+function grid() {
+  const W = 40, H = 12, g = Array.from({ length: H }, () => Array(W).fill('.'));
+  const set = (r, a, b, ch) => { for (let c = a; c <= b; c++) g[r][c] = ch; };
+  set(10, 0, W - 1, '#'); set(11, 0, W - 1, '#');
+  for (const r of [10, 11]) { set(r, 12, 14, '.'); set(r, 27, 29, '.'); }
+  set(8, 4, 8, '#'); set(9, 4, 8, '#'); set(7, 6, 7, '#');
+  for (let r = 5; r <= 9; r++) set(r, 20, 22, '#');
+  set(7, 10, 14, '='); set(6, 24, 28, '='); set(8, 31, 35, '=');
+  set(4, 15, 18, '#'); set(5, 15, 18, '#'); set(5, 36, 37, '#');
+  return g.map((r) => r.join(''));
+}
+function preview(scene, themeId, sprites) {
+  const rows = grid(), W = 40 * 64, H = 12 * 64;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const t0 = performance.now();
+  const layers = renderBackground(scene, themeId);
+  const chunks = renderTerrain(scene, rows, themeId, 'chk-' + themeId);
+  const dt = performance.now() - t0;
+  layers.forEach((l) => { const img = scene.textures.get(l.key).getSourceImage(); for (let ox = 0; ox < W; ox += 2048) x.drawImage(img, ox, 0, 2048, 720); });
+  chunks.forEach((ch) => x.drawImage(scene.textures.get(ch.key).getSourceImage(), ch.x, ch.y, ch.width, ch.height));
+  const spr = (key, frame, px, py, ox, oy) => {
+    const tex = scene.textures.get(key), f = tex.get(frame), k = f.logicalScale || 1;
+    x.drawImage(tex.getSourceImage(), f.cutX, f.cutY, f.cutWidth * k, f.cutHeight * k, px - f.cutWidth * ox, py - f.cutHeight * oy, f.cutWidth, f.cutHeight);
+  };
+  const T = 64;
+  spr('lumi', 'run-1', 6 * T + 32, 7 * T, 0.5, 1);
+  spr('lumi', 'idle-0', 2 * T, 10 * T, 0.5, 1);
+  if (sprites) sprites(spr, T);
+  return { canvas: c, ms: dt };
+}
+
+class S extends Phaser.Scene {
+  preload() {
+    this.load.svg('logo', '../assets/icons/logo.svg', { width: 900, height: 211 });
+    this.load.svg('logo-gold', '../assets/icons/logo-gold.svg', { width: 900, height: 211 });
+    for (const id of ['eln', 'photobank', 'logger', 'lsm', 'scheduler', 'plants']) this.load.svg('addon-' + id, '../assets/icons/addon-' + id + '.svg', { width: 256, height: 256 });
+  }
+  async create() {
+    const out = document.getElementById('out'), stat = document.getElementById('stat');
+    const times = [];
+    makeLumi(this);
+    const worlds = {
+      w5: (spr, T) => { spr('doublon', 'walk-0', 33 * T, 10 * T, 0.5, 1); spr('doublon', 'stun', 35 * T, 10 * T, 0.5, 1); spr('notif', 'float-0', 10 * T, 5 * T, 0.5, 0.5); spr('notif', 'float-1', 13 * T, 5 * T, 0.5, 0.5); spr('horloge', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5); spr('sequenceur-wave', undefined, 18 * T, 10 * T, 0.5, 1); spr('sequenceur-proj', undefined, 24 * T, 5 * T, 0.5, 0.5); },
+      w6: (spr, T) => { spr('puceron', 'walk-0', 33 * T, 10 * T, 0.5, 1); spr('puceron', 'stun', 35 * T, 10 * T, 0.5, 1); spr('poisson', 'float-0', 10 * T, 5 * T, 0.5, 0.5); spr('poisson', 'float-1', 13 * T, 5 * T, 0.5, 0.5); spr('escargot', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5); spr('plante-wave', undefined, 18 * T, 10 * T, 0.5, 1); spr('plante-proj', undefined, 24 * T, 5 * T, 0.5, 0.5); },
+      w7: (spr, T) => { spr('tableur', 'walk-0', 33 * T, 10 * T, 0.5, 1); spr('tableur', 'stun', 35 * T, 10 * T, 0.5, 1); spr('postit', 'float-0', 10 * T, 5 * T, 0.5, 0.5); spr('postit', 'float-1', 13 * T, 5 * T, 0.5, 0.5); spr('classeur', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5); spr('desordre-wave', undefined, 18 * T, 10 * T, 0.5, 1); spr('desordre-proj', undefined, 24 * T, 5 * T, 0.5, 0.5); },
+    };
+    const keysOf = (id) => ({ w5: ['doublon', 'notif', 'horloge', 'sequenceur', 'sequenceur-proj', 'sequenceur-wave'], w6: ['puceron', 'poisson', 'escargot', 'plante', 'plante-proj', 'plante-wave'], w7: ['tableur', 'postit', 'classeur', 'desordre', 'desordre-proj', 'desordre-wave'] }[id]);
+    for (const id of ['w5', 'w6', 'w7']) {
+      if (only && only !== id) continue;
+      try {
+        const mod = await import('../src/art/world-' + id + '.js');
+        Object.assign(THEMES, mod.themes);
+        const t0 = performance.now();
+        mod.makeSprites(this);
+        const dt = performance.now() - t0;
+        times.push(id + ' sprites ' + dt.toFixed(0) + ' ms');
+        out.append(el('h2', { textContent: 'Monde ' + id + ' : makeSprites ' + dt.toFixed(0) + ' ms ; themes ' + Object.keys(mod.themes).join(', ') }));
+        for (const tid of Object.keys(mod.themes)) {
+          if (qs.get('tex')) continue;
+          const p = preview(this, tid, tid.startsWith('micro') ? null : worlds[id]);
+          times.push(tid + ' bg+terrain ' + p.ms.toFixed(0) + ' ms');
+          out.append(el('div', { textContent: tid + ' : fond + terrain ' + p.ms.toFixed(0) + ' ms' }), el('div', { className: 'prev', onclick: function () { this.classList.toggle('full'); } }, p.canvas));
+        }
+        for (const k of keysOf(id)) if (!qs.get('tex') || qs.get('tex').split(',').includes(k)) showTexture(this, out, k);
+      } catch (e) { showErr(id + ' : ' + (e.stack || e)); }
+    }
+    if (!only || only === 'end') {
+      try {
+        const mod = await import('../src/art/ending.js');
+        const t0 = performance.now();
+        mod.makeEnding(this);
+        const t1 = performance.now();
+        mod.makeLumiGold(this);
+        const t2 = performance.now();
+        times.push('ending ' + (t1 - t0).toFixed(0) + ' ms, lumi-gold ' + (t2 - t1).toFixed(0) + ' ms');
+        out.append(el('h2', { textContent: 'Fin : makeEnding ' + (t1 - t0).toFixed(0) + ' ms, makeLumiGold ' + (t2 - t1).toFixed(0) + ' ms' }));
+        showTexture(this, out, 'story-end');
+        showTexture(this, out, 'lumi-gold');
+        const a = this.textures.get('lumi').getFrameNames().join(','), b = this.textures.get('lumi-gold').getFrameNames().join(',');
+        const fa = this.textures.get('lumi').get('idle-0'), fb = this.textures.get('lumi-gold').get('idle-0');
+        out.append(el('div', { textContent: 'frames identiques : ' + (a === b) + ' ; taille frame lumi ' + fa.cutWidth + 'x' + fa.cutHeight + ' / lumi-gold ' + fb.cutWidth + 'x' + fb.cutHeight }));
+      } catch (e) { showErr('fin : ' + (e.stack || e)); }
+    }
+    stat.textContent = 'HD x' + HD + ' | ' + times.join(' | ');
+    window.__done = true;
+  }
+}
+new Phaser.Game({ type: Phaser.CANVAS, width: 16, height: 16, parent: 'phaser', banner: false, audio: { noAudio: true }, scene: S });
+</script>
+</body>
+</html>

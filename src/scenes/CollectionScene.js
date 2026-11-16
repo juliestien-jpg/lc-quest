@@ -1,7 +1,9 @@
 // Collection : icônes d'add-ons récupérées, Graal, et leurs fiches.
-import { G } from '../core/state.js';
+import { G, updateSettings } from '../core/state.js';
 import { t } from '../core/i18n.js';
-import { text, iconButton, panel, MenuNav, grainOverlay, goTo } from '../ui/widgets.js';
+import { completion } from '../rules/completion.js';
+import { loadGoldLumi } from './BootScene.js';
+import { text, button, iconButton, panel, MenuNav, grainOverlay, goTo } from '../ui/widgets.js';
 import { setupCamera } from '../core/hd.js';
 import { ADDON_IDS, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 
@@ -49,6 +51,18 @@ export default class CollectionScene extends Phaser.Scene {
 
     panel(this, width / 2, 600, 1000, 170);
     this.cardText = text(this, width / 2, 600, '', { size: 22, wrap: 940, bold: false });
+
+    // Lumi doré : récompense des 100 % (réglage, pas dans la sauvegarde).
+    const complete = completion(G.save, G.worlds).percent >= 100;
+    const goldLabel = () => (!complete ? t('collection.goldLocked') : G.settings.skin === 'gold' ? t('collection.goldOn') : t('collection.goldOff'));
+    const goldBtn = button(this, width - 175, 60, goldLabel(), async () => {
+      if (!complete) return;
+      if (G.settings.skin === 'gold') updateSettings({ skin: 'normal' });
+      else if (await loadGoldLumi(this)) updateSettings({ skin: 'gold' });
+      goldBtn.setLabel(goldLabel());
+    }, { width: 300, height: 64, size: 18, icon: 'star' });
+    goldBtn.setEnabled(complete);
+    items.push(goldBtn);
 
     const back = iconButton(this, 70, 60, 'back', () => goTo(this, this.from));
     items.push(back);

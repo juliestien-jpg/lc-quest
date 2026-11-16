@@ -39,6 +39,16 @@ npm run validate-levels
 | Lancer une lamelle | X ou J | Bouton B |
 | Zoom microscopique (dans une zone d'observation) | C ou K | Bouton Zoom |
 
+## Contenu
+
+7 mondes (biologie moléculaire, imagerie, biobanque −80 °C, labo d'analyses, plateforme d'instruments, serre & aquariums, QG du Grand Désordre), 21 niveaux, 7 arènes de boss et 7 niveaux bonus. Chaque boss garde l'icône d'un add-on LabCollector (ELN, Photobank, Data Logger, LSM, Scheduler, Plants Manager) ; le dernier garde le logo LabCollector doré. À 100 % de complétion, Lumi doré se débloque dans la Collection.
+
+## Sur téléphone ou tablette
+
+- Le premier toucher sur l'écran titre passe le jeu en plein écran, en paysage ; le bouton aux quatre coins (écran titre et pause) l'active ou le quitte.
+- Dans Chrome Android, « Ajouter à l'écran d'accueil » installe le jeu, qui s'ouvre alors directement en plein écran.
+- Safari et iOS ne sont pas pris en charge.
+
 ## Documentation
 
 - [docs/concept.md](docs/concept.md) : concept, mondes, progression
@@ -58,4 +68,6 @@ LabCollector Quest is a paper-cutout style web platformer built with Phaser 3. L
 - **Play locally:** serve the folder over HTTP (for example `python -m http.server 8000`) and open http://localhost:8000/. Opening `index.html` directly from disk does not work.
 - **Commands:** `npm test` runs the Node tests, `npm run validate-levels` checks the level files. No `npm install` needed.
 - **Controls:** arrows or Q/D to run, Space/↑/Z to jump (hold to glide), X/J to throw a slide, C/K to zoom inside an observation zone. Touch buttons appear on touch screens.
+- **Content:** 7 worlds, 21 levels, 7 boss arenas and 7 bonus levels; Golden Lumi unlocks at 100% completion.
+- **Mobile:** the first tap on the title screen switches to fullscreen landscape; the four-corner button toggles it. In Chrome Android, "Add to Home screen" installs the game in fullscreen mode. Safari/iOS are not supported.
 - **License:** Phaser is MIT-licensed, see `vendor/LICENSE-phaser.md`. LabCollector, its logo and add-on names belong to AgileBio.

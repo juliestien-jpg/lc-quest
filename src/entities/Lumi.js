@@ -13,16 +13,22 @@ function approach(value, target, step) {
 }
 
 export class Lumi {
-  constructor(scene, x, y, balance) {
+  constructor(scene, x, y, balance, opts = {}) {
     this.scene = scene;
     this.cfg = balance.lumi;
     this.lam = balance.lamelle;
-    const s = scene.physics.add.sprite(x, y, 'lumi', 'idle-0');
+    this.bal = balance;
+    // Skin : 'lumi' ou 'lumi-gold' (récompense des 100 %), mêmes frames.
+    this.tex = opts.texture && scene.textures.exists(opts.texture) ? opts.texture : 'lumi';
+    this.inWater = false;
+    const s = scene.physics.add.sprite(x, y, this.tex, 'idle-0');
     s.setOrigin(0.5, 1).setDepth(DEPTH.player);
     const { width: bw, height: bh } = this.cfg.body;
     s.body.setSize(bw, bh);
     s.body.setOffset((FRAME - bw) / 2, FRAME - FOOT_MARGIN - bh);
-    s.body.setMaxVelocityY(this.cfg.maxFallSpeed);
+    // La vitesse max d'Arcade borne aussi la montée : on la laisse large (tremplin, brasse)
+    // et on plafonne nous-mêmes la chute seulement (voir clampFall).
+    s.body.setMaxVelocityY(2000);
     s.body.setCollideWorldBounds(true);
     s.lumi = this;
     this.sprite = s;
@@ -64,14 +70,39 @@ export class Lumi {
     return b.blocked.down || b.touching.down;
   }
 
-  /** `now` = horloge du niveau en ms (s'arrête pendant la pause). */
-  update(now, delta, controls) {
+  /** Passage dans / hors de l'eau : gravité réduite et chute lente (D12). */
+  setWater(on) {
+    if (on === this.inWater) return;
+    this.inWater = on;
+    const b = this.sprite.body;
+    const w = this.bal.water;
+    b.setGravityY(on ? -this.scene.physics.world.gravity.y * (1 - w.gravityFactor) : 0);
+    if (on) {
+      this.gliding = false;
+      this.jumping = false;
+    }
+  }
+
+  /**
+   * `now` = horloge du niveau en ms (s'arrête pendant la pause).
+   * `env` = { ice, vent, water, waterSurface } calculé par la scène (D12).
+   */
+  update(now, delta, controls, env = {}) {
     const s = this.sprite;
     const b = s.body;
     if (this.frozen) return;
     const dt = delta / 1000;
+    this.setWater(!!env.water);
+    // Chute plafonnée (plus lente dans l'eau) ; la montée n'est pas bornée ici.
+    const maxFall = this.inWater ? this.bal.water.maxFall : this.cfg.maxFallSpeed;
+    if (b.velocity.y > maxFall) b.setVelocityY(maxFall);
+    if (this.inWater) {
+      this.updateSwim(now, delta, controls, env);
+      return;
+    }
     const onFloor = this.onFloor();
     const hurt = now < this.hurtUntil;
+    const grip = onFloor && env.ice ? this.bal.ice.accelFactor : 1;
 
     if (onFloor) {
       if (!this.wasOnFloor) this.land();
@@ -90,7 +121,7 @@ export class Lumi {
       const target = axis * this.cfg.runSpeed;
       let accel = this.cfg.accelAir;
       if (onFloor) accel = axis === 0 || Math.sign(axis) !== Math.sign(b.velocity.x) ? this.cfg.decelGround : this.cfg.accelGround;
-      b.setVelocityX(approach(b.velocity.x, target, accel * dt));
+      b.setVelocityX(approach(b.velocity.x, target, accel * grip * dt));
       if (axis !== 0) this.facing = axis;
     }
 
@@ -113,8 +144,20 @@ export class Lumi {
     }
     if (b.velocity.y >= 0) this.jumping = false;
 
-    // Saut plané : maintenir le saut pendant la chute, une fois par saut
-    if (!onFloor && b.velocity.y > 0 && controls.state.jump && !this.glideUsed && !hurt) {
+    // Évent d'azote : en maintenant le saut, Lumi plane et monte ; sinon la chute est freinée.
+    if (env.vent && !onFloor && !hurt) {
+      const v = this.bal.vent;
+      if (controls.state.jump) {
+        b.setVelocityY(approach(b.velocity.y, -v.rise, v.accel * dt));
+        if (!this.gliding) sound.sfx('vent');
+        this.gliding = true;
+      } else {
+        this.gliding = false;
+        if (b.velocity.y > v.sink) b.setVelocityY(v.sink);
+      }
+      this.jumping = false;
+    } else if (!onFloor && b.velocity.y > 0 && controls.state.jump && !this.glideUsed && !hurt) {
+      // Saut plané : maintenir le saut pendant la chute, une fois par saut
       if (!this.gliding) {
         this.gliding = true;
         sound.sfx('glide');
@@ -130,6 +173,34 @@ export class Lumi {
       this.glideUsed = true;
     }
 
+    this.updateLamelles(now, delta, controls, hurt);
+    this.animate(now, onFloor, hurt);
+  }
+
+  /** Nage (D12) : brasses vers le haut, sortie d'eau par un saut près de la surface, pas de plané. */
+  updateSwim(now, delta, controls, env) {
+    const b = this.sprite.body;
+    const w = this.bal.water;
+    const hurt = now < this.hurtUntil;
+    if (!hurt) {
+      const axis = controls.axis;
+      b.setVelocityX(approach(b.velocity.x, axis * this.cfg.runSpeed * w.speedFactor, this.cfg.accelAir * (delta / 1000)));
+      if (axis !== 0) this.facing = axis;
+      if (controls.pressed.jump) {
+        b.setVelocityY(-(env.waterSurface ? w.exitJump : w.stroke));
+        sound.sfx(env.waterSurface ? 'splash' : 'swim');
+        this.stretch(0.9, 1.1);
+      }
+    }
+    this.lastGround = -1e9;
+    this.gliding = false;
+    this.wasOnFloor = false;
+    this.updateLamelles(now, delta, controls, hurt);
+    this.animate(now, false, hurt);
+  }
+
+  updateLamelles(now, delta, controls, hurt) {
+    const s = this.sprite;
     // Lamelles
     this.cooldownT -= delta;
     if (this.ammo < this.lam.max) {
@@ -150,8 +221,6 @@ export class Lumi {
         sound.sfx('throw');
       }
     }
-
-    this.animate(now, onFloor, hurt);
   }
 
   animate(now, onFloor, hurt) {
@@ -160,10 +229,11 @@ export class Lumi {
     let pose;
     if (hurt) pose = 'hurt';
     else if (now < this.throwUntil) pose = 'throw';
-    else if (this.gliding) pose = '@lumi-glide';
+    else if (this.gliding) pose = `@${this.tex}-glide`;
+    else if (this.inWater) pose = Math.abs(b.velocity.x) > 30 ? `@${this.tex}-run` : 'fall';
     else if (!onFloor) pose = b.velocity.y < 0 ? 'jump' : 'fall';
-    else if (Math.abs(b.velocity.x) > 30) pose = '@lumi-run';
-    else pose = '@lumi-idle';
+    else if (Math.abs(b.velocity.x) > 30) pose = `@${this.tex}-run`;
+    else pose = `@${this.tex}-idle`;
     this.setPose(pose);
     s.setFlipX(this.facing < 0);
     const tilt = onFloor ? (b.velocity.x / this.cfg.runSpeed) * 4 : this.gliding ? Math.sin(now / 90) * 4 : (b.velocity.x / this.cfg.runSpeed) * 6;
@@ -207,6 +277,17 @@ export class Lumi {
     this.stretch(0.86, 1.14);
   }
 
+  /** Propulsion verticale (plante-tremplin, D12). */
+  bounceTo(velocity) {
+    this.sprite.body.setVelocityY(-velocity);
+    this.jumping = false; // pas de saut court : la propulsion est complète
+    this.glideUsed = false;
+    this.gliding = false;
+    this.glideT = 0;
+    this.wasOnFloor = false;
+    this.stretch(0.8, 1.2);
+  }
+
   isInvulnerable(now) {
     return now < this.invulnUntil || this.frozen;
   }
@@ -237,6 +318,7 @@ export class Lumi {
     const s = this.sprite;
     s.body.reset(x, y);
     s.setAngle(0).setScale(1);
+    this.setWater(false);
     if (fullHearts) this.hearts = this.cfg.hearts;
     this.invulnUntil = now + 1000;
     this.hurtUntil = 0;

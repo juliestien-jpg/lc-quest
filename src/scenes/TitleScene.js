@@ -3,7 +3,7 @@ import { t, getLang, onLangChange } from '../core/i18n.js';
 import { storageAvailable } from '../core/storage.js';
 import { sound } from '../core/sound.js';
 import { completion } from '../rules/completion.js';
-import { text, button, iconButton, panel, MenuNav, grainOverlay, goTo } from '../ui/widgets.js';
+import { text, button, iconButton, panel, MenuNav, grainOverlay, goTo, fullscreenButton, toggleFullscreen } from '../ui/widgets.js';
 import { setupCamera } from '../core/hd.js';
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 
@@ -42,13 +42,16 @@ export default class TitleScene extends Phaser.Scene {
       this.soundBtn.setIcon(G.settings.muted ? 'sound-off' : 'sound-on');
     });
 
+    // Plein écran (mobile surtout) ; sur écran tactile, le premier toucher l'active aussi.
+    this.fullBtn = fullscreenButton(this, width - 230, 60);
+
     this.hint = text(this, width / 2, 520, '', { size: 20, color: COLORS.paper, stroke: COLORS.ink, bold: false });
-    this.version = text(this, width - 16, height - 16, 'v0.1', { size: 16, color: COLORS.paper, bold: false, origin: [1, 1] });
+    this.version = text(this, width - 16, height - 16, 'v1.0', { size: 16, color: COLORS.paper, bold: false, origin: [1, 1] });
     if (!storageAvailable()) {
       text(this, width / 2, height - 40, t('title.storageWarning'), { size: 18, color: '#ffd166', stroke: COLORS.ink, bold: false });
     }
 
-    this.nav = new MenuNav(this, [this.playBtn, this.langBtn, this.soundBtn]);
+    this.nav = new MenuNav(this, this.mainItems());
     this.nav.focus(0, false);
 
     this.slotLayer = null;
@@ -59,12 +62,24 @@ export default class TitleScene extends Phaser.Scene {
     grainOverlay(this);
   }
 
+  mainItems() {
+    return [this.playBtn, this.langBtn, this.soundBtn, this.fullBtn].filter(Boolean);
+  }
+
   unlockOnce() {
     const unlock = () => {
       sound.unlock();
       sound.music('title');
     };
     this.input.once('pointerdown', unlock);
+    // Sur téléphone ou tablette, le premier toucher passe aussi en plein écran (geste requis par le navigateur).
+    if (this.sys.game.device.input.touch && this.fullBtn && !this.scale.isFullscreen && !G.autoFullscreenDone) {
+      this.input.once('pointerup', (p) => {
+        if (!p.wasTouch || this.scale.isFullscreen) return;
+        G.autoFullscreenDone = true;
+        toggleFullscreen(this);
+      });
+    }
     this.input.keyboard.once('keydown', unlock);
     sound.music('title');
   }
@@ -137,7 +152,7 @@ export default class TitleScene extends Phaser.Scene {
     this.mainGroup.setVisible(true);
     this.hint.setVisible(true);
     this.nav.clear();
-    [this.playBtn, this.langBtn, this.soundBtn].forEach((it) => this.nav.add(it));
+    this.mainItems().forEach((it) => this.nav.add(it));
     this.nav.onBack = null;
     this.nav.focus(0, false);
   }

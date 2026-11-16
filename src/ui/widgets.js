@@ -225,6 +225,70 @@ export class MenuNav {
   }
 }
 
+/**
+ * Bouton plein écran (surtout pour téléphones et tablettes) : masque la barre d'adresse et l'interface
+ * du navigateur, puis tente de verrouiller l'écran en paysage. Absent si le navigateur ne sait pas faire.
+ */
+export function fullscreenButton(scene, x, y, opts = {}) {
+  if (!scene.sys.game.device.fullscreen.available) return null;
+  const { scale = 0.6 } = opts;
+  const c = scene.add.container(x, y);
+  const bg = scene.add.image(0, 0, 'ui-round', 'idle').setScale(scale);
+  const g = scene.add.graphics();
+  c.add([bg, g]);
+  const draw = () => {
+    const full = scene.scale.isFullscreen;
+    const r = 15 * (scale / 0.6);
+    const k = 7 * (scale / 0.6);
+    g.clear().lineStyle(4, 0x1e3440, 1);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      // Coins vers l'extérieur pour entrer en plein écran, vers l'intérieur pour en sortir.
+      const cx = sx * r;
+      const cy = sy * r;
+      const d = full ? 1 : -1;
+      g.lineBetween(cx, cy, cx + d * sx * k, cy);
+      g.lineBetween(cx, cy, cx, cy + d * sy * k);
+    }
+  };
+  draw();
+  c.setSize(112 * scale, 112 * scale);
+  c.setInteractive({ useHandCursor: true });
+  c.enabled = true;
+  c.setFocus = (on) => c.setScale(on ? 1.1 : 1);
+  c.activate = () => toggleFullscreen(scene);
+  c.on('pointerover', () => c.emit('focusrequest'));
+  c.on('pointerdown', () => bg.setFrame('down'));
+  c.on('pointerout', () => bg.setFrame('idle'));
+  c.on('pointerup', () => {
+    bg.setFrame('idle');
+    c.activate();
+  });
+  scene.scale.on('enterfullscreen', draw);
+  scene.scale.on('leavefullscreen', draw);
+  scene.events.once('shutdown', () => {
+    scene.scale.off('enterfullscreen', draw);
+    scene.scale.off('leavefullscreen', draw);
+  });
+  return c;
+}
+
+export function toggleFullscreen(scene) {
+  sound.sfx('uiSelect');
+  if (scene.scale.isFullscreen) {
+    scene.scale.stopFullscreen();
+    return;
+  }
+  scene.scale.startFullscreen();
+  // Paysage imposé une fois en plein écran (Chrome Android) ; sans effet ailleurs.
+  scene.scale.once('enterfullscreen', () => {
+    try {
+      window.screen.orientation?.lock?.('landscape')?.catch?.(() => {});
+    } catch {
+      /* non pris en charge */
+    }
+  });
+}
+
 /** Fond « grain de papier » léger par-dessus une scène. */
 export function grainOverlay(scene, alpha = 0.07, depth = 95) {
   if (!scene.textures.exists('grain')) return null;

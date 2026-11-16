@@ -11,6 +11,7 @@ import PauseScene from './scenes/PauseScene.js';
 import ResultScene from './scenes/ResultScene.js';
 import AddonCardScene from './scenes/AddonCardScene.js';
 import CollectionScene from './scenes/CollectionScene.js';
+import EndingScene from './scenes/EndingScene.js';
 
 // ?debug : zones de collision visibles ; ?dev : accès au jeu depuis la console (window.__lcq).
 const params = new URLSearchParams(window.location.search);
@@ -24,6 +25,7 @@ const game = new Phaser.Game({
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    fullscreenTarget: 'game',
     // Canvas à la résolution réelle de l'écran ; les scènes travaillent en 1280×720 logiques (src/core/hd.js).
     width: Math.round(GAME_WIDTH * RENDER_SCALE),
     height: Math.round(GAME_HEIGHT * RENDER_SCALE),
@@ -46,6 +48,7 @@ const game = new Phaser.Game({
     ResultScene,
     AddonCardScene,
     CollectionScene,
+    EndingScene,
   ],
 });
 

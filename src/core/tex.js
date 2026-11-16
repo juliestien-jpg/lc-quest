@@ -1,3 +1,5 @@
+import { ENEMY_KEYS } from '../entities/enemies.js';
+
 // Filet de sécurité graphique : toute texture ou frame du contrat D4 absente est remplacée
 // par un rectangle coloré étiqueté, pour que le jeu reste jouable et que l'oubli se voie.
 const SPEC = {
@@ -51,6 +53,28 @@ const SPEC = {
   'vignette-micro': { w: 1280, h: 720, color: null, frames: null },
   grain: { w: 256, h: 256, color: null, frames: null },
 };
+
+// D12 : ennemis de tous les mondes, boss génériques, tuiles spéciales, fin du jeu.
+for (const k of ENEMY_KEYS.walker) SPEC[k] = SPEC[k] || { w: 72, h: 56, color: '#c97b63', frames: ['walk-0', 'walk-1', 'stun'] };
+for (const k of ENEMY_KEYS.floater) SPEC[k] = SPEC[k] || { w: 64, h: 64, color: '#8ec5ff', frames: ['float-0', 'float-1', 'pop'] };
+for (const k of ENEMY_KEYS.roller) SPEC[k] = SPEC[k] || { w: 72, h: 72, color: '#f0a35e', frames: ['roll', 'stun'] };
+for (const k of ['congelo', 'automate', 'sequenceur', 'plante', 'desordre']) {
+  SPEC[k] = { w: 320, h: 288, color: '#55657a', frames: ['idle', 'charge', 'open', 'hurt', 'ko'] };
+  SPEC[`${k}-proj`] = { w: 48, h: 48, color: '#ffd166', frames: null };
+  SPEC[`${k}-wave`] = { w: 96, h: 64, color: '#bfe9ff', frames: null };
+}
+Object.assign(SPEC, {
+  vent: { w: 64, h: 64, color: '#cfefff', frames: ['vent-0', 'vent-1'] },
+  conveyor: { w: 64, h: 64, color: '#8a8f98', frames: ['run-0', 'run-1', 'run-2'] },
+  rotor: { w: 128, h: 32, color: '#b8c4d0', frames: null },
+  door: { w: 64, h: 64, color: '#7a8a99', frames: ['closed', 'open'] },
+  reader: { w: 64, h: 64, color: '#2f3b45', frames: ['off', 'on'] },
+  agenda: { w: 64, h: 64, color: '#ffd166', frames: ['slot1', 'slot2'] },
+  water: { w: 64, h: 64, color: '#4fa3d1', frames: ['surface-0', 'surface-1', 'body'] },
+  tramp: { w: 64, h: 64, color: '#7bbf4a', frames: ['idle', 'squash'] },
+  crumble: { w: 64, h: 64, color: '#e8dcc0', frames: ['idle', 'shake'] },
+  'story-end': { w: 960, h: 440, color: '#fffaf0', frames: ['1', '2', '3'] },
+});
 
 /** Liste des éléments remplacés (pour le rapport en console). */
 export const missing = [];

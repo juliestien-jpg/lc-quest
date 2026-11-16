@@ -11,7 +11,19 @@ const DRAWN_FACING = -1;
 const SKINS = {
   w1: { walker: 'amorce', floater: 'bulle', roller: 'plasmide' },
   w2: { walker: 'poussiere', floater: 'reflet', roller: 'lentille' },
+  w3: { walker: 'givron', floater: 'flocon', roller: 'tube-orphelin' },
+  w4: { walker: 'bouchon', floater: 'codebarre', roller: 'rack' },
+  w5: { walker: 'doublon', floater: 'notif', roller: 'horloge' },
+  w6: { walker: 'puceron', floater: 'poisson', roller: 'escargot' },
+  w7: { walker: 'tableur', floater: 'postit', roller: 'classeur' },
   micro: { walker: 'bacterie', floater: 'virus', roller: 'plasmide' },
+};
+
+/** Toutes les clés de texture d'ennemis, par type (pour les animations et les textures de secours). */
+export const ENEMY_KEYS = {
+  walker: [...new Set(Object.values(SKINS).map((s) => s.walker))],
+  floater: [...new Set(Object.values(SKINS).map((s) => s.floater))],
+  roller: [...new Set(Object.values(SKINS).map((s) => s.roller))],
 };
 
 function skin(theme, layer, kind) {
@@ -108,9 +120,11 @@ export class Floater extends Enemy {
 
 export class Roller extends Enemy {
   constructor(scene, x, y, layer, cfg, theme) {
-    const s = scene.physics.add.sprite(x, y, skin(theme, layer, 'roller'), 'roll');
+    const key = skin(theme, layer, 'roller');
+    const s = scene.physics.add.sprite(x, y, key, 'roll');
     s.body.setCircle(30, 6, 6);
     super(scene, s, layer, 'roller');
+    this.key = key;
     this.speed = cfg.speed;
     this.stunMs = cfg.stunMs;
     this.dir = -1;
@@ -155,7 +169,7 @@ export class Roller extends Enemy {
 
 /** Les Reflets brillent : ils restent visibles dans les chambres noires. */
 export function glowsInDark(enemy) {
-  return enemy.key === 'reflet';
+  return ['reflet', 'flocon', 'notif', 'poisson'].includes(enemy.key);
 }
 
 export function createEnemy(scene, char, x, y, layer, balance, theme = 'w1') {

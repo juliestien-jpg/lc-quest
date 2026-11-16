@@ -3,7 +3,7 @@ import { t, getLang } from '../core/i18n.js';
 import { sound } from '../core/sound.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 import { setupCamera } from '../core/hd.js';
-import { text, button, panel, MenuNav } from '../ui/widgets.js';
+import { text, button, panel, MenuNav, fullscreenButton } from '../ui/widgets.js';
 
 export default class PauseScene extends Phaser.Scene {
   constructor() {
@@ -50,6 +50,8 @@ export default class PauseScene extends Phaser.Scene {
     const refresh = () => soundBtn.setLabel(G.settings.muted ? t('pause.soundOff') : t('pause.soundOn'));
     refresh();
     items.push(soundBtn, langBtn);
+    const full = fullscreenButton(this, width / 2 + 250, height / 2 - 250);
+    if (full) items.push(full);
     langBtn.setLabel(getLang() === 'fr' ? 'English' : 'Français');
 
     text(this, width / 2, y0 + 380, t(this.sys.game.device.input.touch ? 'hud.controlsTouch' : 'hud.controlsKeys'), { size: 17, bold: false, wrap: 560 });
