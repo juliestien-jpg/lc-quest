@@ -339,7 +339,13 @@ export function atlas(scene, key, fw, fh, names, draw, grain = 0.5) {
   if (grain) grainOver(ctx, cols * fw, rows * fh, grain);
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const tex = scene.textures.addCanvas(key, c);
-  names.forEach((n, i) => tex.add(n, 0, (i % cols) * fw * s, Math.floor(i / cols) * fh * s, fw * s, fh * s));
+  // Coordonnées arrondies : à une échelle fractionnaire (1,25…), une frame ne déborde pas sur sa voisine.
+  const px = (v) => Math.round(v * s);
+  names.forEach((n, i) => {
+    const x0 = px((i % cols) * fw);
+    const y0 = px(Math.floor(i / cols) * fh);
+    tex.add(n, 0, x0, y0, px((i % cols) * fw + fw) - x0, px(Math.floor(i / cols) * fh + fh) - y0);
+  });
   logicalize(tex, s);
   return tex;
 }

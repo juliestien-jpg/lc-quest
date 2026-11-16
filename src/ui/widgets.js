@@ -233,6 +233,10 @@ export function grainOverlay(scene, alpha = 0.07, depth = 95) {
 
 /** Transition douce entre scènes ; « Chargement… » pendant la préparation d'un niveau (terrain dessiné à la volée). */
 export function goTo(scene, key, data) {
+  // Un seul départ par scène : un double clic ou une touche répétée ne relance pas la transition.
+  if (scene.leaving) return;
+  scene.leaving = true;
+  scene.events.once('shutdown', () => (scene.leaving = false));
   const cam = scene.cameras.main;
   cam.fadeOut(220, 30, 52, 64);
   cam.once('camerafadeoutcomplete', () => {

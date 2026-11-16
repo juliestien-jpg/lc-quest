@@ -13,7 +13,9 @@ function computeScale() {
   if (Number.isFinite(forced)) return clamp(forced, 1, 2);
   const dpr = window.devicePixelRatio || 1;
   const fit = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
-  return clamp(Math.ceil(dpr * fit * 4) / 4, 1, 2);
+  // Téléphones et tablettes : plafond à 1,5 (mémoire graphique et autonomie limitées).
+  const handheld = (navigator.maxTouchPoints || 0) > 0 && Math.min(window.screen.width, window.screen.height) < 900;
+  return clamp(Math.ceil(dpr * fit * 4) / 4, 1, handheld ? 1.5 : 2);
 }
 
 function clamp(v, lo, hi) {

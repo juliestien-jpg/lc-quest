@@ -4,8 +4,9 @@ import { sound } from '../core/sound.js';
 import { Controls, resetTouch } from '../core/input.js';
 import { getBackground, getTerrain } from '../core/artcache.js';
 import { Lumi } from '../entities/Lumi.js';
-import { createEnemy } from '../entities/enemies.js';
+import { createEnemy, glowsInDark } from '../entities/enemies.js';
 import { Thermo } from '../entities/Thermo.js';
+import { Objectif } from '../entities/Objectif.js';
 import { applyLevelResult, applyBossResult } from '../rules/levelResult.js';
 import { levelRecord } from '../rules/progression.js';
 import { DEPTH, TILE, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
@@ -16,6 +17,10 @@ const SOLID = new Set(['#', 'h', 'x']);
 const GROUND = new Set(['#', '=', 'h', 'x']);
 const TILE_SOLID = 0;
 const TILE_ONEWAY = 1;
+// Profondeurs à l'intérieur du calque d'une couche : voile des chambres noires, puis ce qui brille au travers.
+const DEPTH_DARK = DEPTH.enemies + 5;
+const DEPTH_GLOW = DEPTH.enemies + 6;
+const BOSSES = { thermo: Thermo, objectif: Objectif };
 
 export default class LevelScene extends Phaser.Scene {
   constructor() {
@@ -96,6 +101,16 @@ export default class LevelScene extends Phaser.Scene {
 
     if (this.kind === 'boss') this.createBoss();
 
+    // Chambres noires (D11) : voile sombre percé d'un halo autour de Lumi, dans la couche normale.
+    this.darkRanges = Array.isArray(level.dark) ? level.dark : [];
+    this.darkness = null;
+    this.inDark = false;
+    if (this.darkRanges.length) {
+      this.ensureDarknessTexture();
+      this.darkness = this.add.image(this.lumi.x, this.lumi.y, 'darkness').setScale(8).setAlpha(0).setDepth(DEPTH_DARK);
+      this.L.normal.display.add(this.darkness);
+    }
+
     // Cache d'oculaire élargi et adouci : il évoque le microscope sans masquer le jeu sur les bords.
     this.vignette = this.add
       .image(fixedX(GAME_WIDTH / 2), fixedY(GAME_HEIGHT / 2), 'vignette-micro')
@@ -130,13 +145,47 @@ export default class LevelScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur);
       sound.micro(false);
     });
-    this.events.on('resume', () => {
+    const onResume = () => {
       resetTouch();
       this.controls.update();
-    });
+    };
+    this.events.on('resume', onResume);
+    this.events.once('shutdown', () => this.events.off('resume', onResume));
   }
 
   // ---------------------------------------------------------------- construction
+
+  /** Voile des chambres noires : texture douce basse résolution, agrandie 8× (dégradé, donc sans perte visible). */
+  ensureDarknessTexture() {
+    if (this.textures.exists('darkness')) return;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(6, 10, 18, 0.94)';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.globalCompositeOperation = 'destination-out';
+    const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 40);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.8)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(128, 128, 40, 0, Math.PI * 2);
+    ctx.fill();
+    this.textures.addCanvas('darkness', c);
+  }
+
+  updateDarkness(delta) {
+    if (!this.darkness) return;
+    const col = Math.floor(this.lumi.x / TILE);
+    const dark = this.layer === 'normal' && this.darkRanges.some(([a, b]) => col >= a && col <= b);
+    if (dark && !this.inDark) sound.sfx('darkIn');
+    this.inDark = dark;
+    const target = dark ? 1 : 0;
+    this.darkness.alpha += (target - this.darkness.alpha) * Math.min(1, delta / 250);
+    this.darkness.setPosition(this.lumi.x, this.lumi.y - 50);
+  }
 
   ensureCollisionTexture() {
     if (this.textures.exists('collision-tiles')) return;
@@ -262,6 +311,7 @@ export default class LevelScene extends Phaser.Scene {
         for (let c = 0; c < row.length; c++) {
           if (row[c] === '#') g.fillStyle(fill, 1).fillRect(c * TILE, r * TILE, TILE, TILE).lineStyle(2, 0xffffff, 1).strokeRect(c * TILE, r * TILE, TILE, TILE);
           if (row[c] === '=') g.fillStyle(0xf28fad, 1).fillRect(c * TILE, r * TILE, TILE, TILE / 3);
+          if (row[c] === '~') g.fillStyle(0xffffff, 0.35).fillRect(c * TILE, r * TILE, TILE, TILE / 3);
         }
       });
       display.add(g);
@@ -305,7 +355,8 @@ export default class LevelScene extends Phaser.Scene {
     if (s.ghost) s.setAlpha(0.4);
     s.play('sample-glow');
     this.tweens.add({ targets: s, y: y - 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    L.display.add(s.setDepth(DEPTH.objects));
+    // Au-dessus du voile des chambres noires : les échantillons brillent dans le noir.
+    L.display.add(s.setDepth(DEPTH_GLOW));
   }
 
   addCell(L, ch, col, row) {
@@ -392,8 +443,9 @@ export default class LevelScene extends Phaser.Scene {
   }
 
   addEnemy(L, ch, x, y) {
-    const e = createEnemy(this, ch, x, y, L.name, this.bal);
+    const e = createEnemy(this, ch, x, y, L.name, this.bal, this.level.theme);
     if (!e) return null;
+    if (glowsInDark(e)) e.sprite.setDepth(DEPTH_GLOW);
     (e.kind === 'floater' ? L.floatEnemies : L.groundEnemies).add(e.sprite);
     if (e.kind === 'floater') e.sprite.body.setAllowGravity(false);
     L.enemies.push(e);
@@ -442,7 +494,10 @@ export default class LevelScene extends Phaser.Scene {
   createBoss() {
     const k = this.findChar('normal', 'K');
     const pos = k ? this.cellFoot(k.col, k.row) : { x: this.W - 4 * TILE, y: this.H - TILE };
-    this.boss = new Thermo(this, pos.x, pos.y, this.bal.boss.thermo);
+    this.bossType = BOSSES[this.level.boss] ? this.level.boss : 'thermo';
+    // Thermo : ancre = bas-centre ; Objectif (volant) : ancre = centre de la case.
+    const anchor = this.bossType === 'objectif' && k ? { x: pos.x, y: k.row * TILE + TILE / 2 } : pos;
+    this.boss = new BOSSES[this.bossType](this, anchor.x, anchor.y, this.bal.boss[this.bossType]);
     const lumi = this.lumi.sprite;
     this.physics.add.collider(lumi, this.boss.sprite, () => this.boss.onLumiCollide(this.lumi, this.elapsed));
     this.physics.add.overlap(this.lamelles, this.boss.sprite, (a, b) => {
@@ -633,7 +688,11 @@ export default class LevelScene extends Phaser.Scene {
     const target = this.layer === 'normal' ? 'micro' : 'normal';
     const col = Math.floor(this.lumi.x / TILE);
     const row = Math.floor((this.lumi.body.bottom - 1) / TILE); // case des pieds (le sprite dépasse de 8 px)
-    if (this.isSolidCell(target, col, row) || this.isSolidCell(target, col, row - 1)) {
+    // Arrivée libre sur toute la largeur du corps de Lumi (bord gauche, centre, bord droit), pieds et tête.
+    const b = this.lumi.body;
+    const cols = new Set([Math.floor(b.left / TILE), col, Math.floor((b.right - 1) / TILE)]);
+    const blocked = [...cols].some((c) => this.isSolidCell(target, c, row) || this.isSolidCell(target, c, row - 1));
+    if (blocked) {
       sound.sfx('uiBack');
       return;
     }
@@ -646,7 +705,8 @@ export default class LevelScene extends Phaser.Scene {
     const ms = this.bal.zoom.transitionMs;
     this.tweens.add({
       targets: cam,
-      zoom: (target === 'micro' ? 2.2 : 0.6) * RENDER_SCALE,
+      // Toujours un zoom avant (jamais en dessous de R) : les fonds fixes couvrent l'écran pendant la transition.
+      zoom: (target === 'micro' ? 2.2 : 1.6) * RENDER_SCALE,
       duration: ms / 2,
       ease: 'Sine.easeIn',
       onComplete: () => {
@@ -661,6 +721,10 @@ export default class LevelScene extends Phaser.Scene {
             this.switching = false;
             this.lumi.frozen = false;
             this.physics.world.resume();
+            if (this.pauseRequested) {
+              this.pauseRequested = false;
+              this.openPause();
+            }
           },
         });
       },
@@ -676,6 +740,7 @@ export default class LevelScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.fadeOut(200, 30, 52, 64);
     cam.once('camerafadeoutcomplete', () => {
+      if (this.ended) return; // niveau terminé pendant le fondu : on ne réapparaît pas
       if (this.layer !== 'normal') this.applyLayer('normal');
       this.lumi.resetAt(this.respawnPoint.x, this.respawnPoint.y, this.elapsed, { fullHearts: fullHearts || this.lumi.hearts <= 0 });
       this.lamelles.clear(true, true);
@@ -712,7 +777,7 @@ export default class LevelScene extends Phaser.Scene {
   }
 
   finishLevel() {
-    if (this.ended) return;
+    if (this.ended || this.respawning) return;
     this.ended = true;
     const lumi = this.lumi;
     lumi.frozen = true;
@@ -750,7 +815,7 @@ export default class LevelScene extends Phaser.Scene {
   }
 
   collectAddon(badge, world) {
-    if (this.ended) return;
+    if (this.ended || this.respawning) return;
     this.ended = true;
     this.lumi.frozen = true;
     this.lumi.setPose('win');
@@ -769,7 +834,11 @@ export default class LevelScene extends Phaser.Scene {
   }
 
   openPause() {
-    if (this.ended || this.switching || !this.scene.isActive()) return;
+    if (this.switching) {
+      this.pauseRequested = true; // ouverte à la fin de la bascule de couche
+      return;
+    }
+    if (this.ended || !this.scene.isActive()) return;
     sound.sfx('pause');
     this.scene.launch('Pause', { levelId: this.levelId });
     this.scene.bringToTop('Pause');
@@ -793,6 +862,7 @@ export default class LevelScene extends Phaser.Scene {
     this.elapsed += delta;
     const now = this.elapsed;
     this.lumi.update(now, delta, this.controls);
+    this.updateDarkness(delta);
 
     // Plaques chauffantes en rythme (hors arène de boss)
     if (!this.hotplateManual) {
@@ -803,14 +873,23 @@ export default class LevelScene extends Phaser.Scene {
 
     // Bandes d'électrophorèse
     const dt = delta / 1000;
+    const stepMs = 1000 / (this.physics.world.fps || 60);
     for (const n of LAYERS) {
       const L = this.L[n];
       for (const b of L.bands) {
-        const p = (1 - Math.cos((now / b.period) * Math.PI * 2)) / 2;
-        const tx = b.axis === 'x' ? b.startX + b.range * p : b.startX;
-        const ty = b.axis === 'y' ? b.startY - b.range * p : b.startY;
-        if (n === this.layer && dt > 0) b.body.setVelocity((tx - b.x) / dt, (ty - b.y) / dt);
-        else b.body.reset(tx, ty);
+        // Vitesse calculée sur le pas fixe de la physique (et non sur la durée de l'image) :
+        // la bande atteint sa cible au pas suivant, sans vibrer à 120/144 Hz.
+        const target = (t) => {
+          const p = (1 - Math.cos((t / b.period) * Math.PI * 2)) / 2;
+          return { x: b.axis === 'x' ? b.startX + b.range * p : b.startX, y: b.axis === 'y' ? b.startY - b.range * p : b.startY };
+        };
+        if (n === this.layer && dt > 0) {
+          const next = target(now + stepMs);
+          b.body.setVelocity(((next.x - b.x) * 1000) / stepMs, ((next.y - b.y) * 1000) / stepMs);
+        } else {
+          const at = target(now);
+          b.body.reset(at.x, at.y);
+        }
       }
       if (n === this.layer) for (const e of L.enemies) e.update(now, delta);
     }
@@ -865,7 +944,7 @@ export default class LevelScene extends Phaser.Scene {
       timeMs: this.elapsed,
       micro: this.layer === 'micro',
       canZoom: this.zoomHint.visible,
-      boss: this.boss ? { hp: this.boss.hp, max: this.boss.maxHp } : null,
+      boss: this.boss ? { hp: this.boss.hp, max: this.boss.maxHp, type: this.bossType } : null,
     };
   }
 }

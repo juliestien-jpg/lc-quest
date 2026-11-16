@@ -45,6 +45,20 @@
         { "fromHp": 4, "tubes": 3, "pauseMs": 1100, "spawnBulle": true },
         { "fromHp": 2, "tubes": 4, "pauseMs": 900, "spawnBulle": true }
       ]
+    },
+    "objectif": {
+      "hp": 6,
+      "telegraphMs": 700,
+      "openMs": 2600,
+      "beamWarnMs": 850,
+      "beamFireMs": 600,
+      "patrolSpeed": 0.6,
+      "focusDropTiles": 3,
+      "phases": [
+        { "fromHp": 6, "beams": 1, "dust": 1, "pauseMs": 1500 },
+        { "fromHp": 4, "beams": 2, "dust": 2, "pauseMs": 1200 },
+        { "fromHp": 2, "beams": 3, "dust": 2, "pauseMs": 1000 }
+      ]
     }
   }
 }

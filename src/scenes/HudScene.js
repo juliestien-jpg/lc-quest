@@ -1,6 +1,7 @@
 // HUD superposé au niveau : cœurs, pièces, échantillons, lamelles, chrono, boss, boutons tactiles.
 import { touch, resetTouch } from '../core/input.js';
-import { t, formatTime } from '../core/i18n.js';
+import { t, formatTime, onLangChange } from '../core/i18n.js';
+import { G } from '../core/state.js';
 import { text, panel } from '../ui/widgets.js';
 import { setupCamera } from '../core/hd.js';
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
@@ -46,7 +47,8 @@ export default class HudScene extends Phaser.Scene {
     this.pauseBtn.on('pointerup', () => this.level.openPause());
 
     if (st.boss) {
-      this.bossName = text(this, width / 2, 28, t('boss.thermo.name'), { size: 22, color: COLORS.paper, stroke: COLORS.ink });
+      this.bossType = st.boss.type || 'thermo';
+      this.bossName = text(this, width / 2, 28, t(`boss.${this.bossType}.name`), { size: 22, color: COLORS.paper, stroke: COLORS.ink });
       this.add.rectangle(width / 2, 58, 404, 22, 0x1e3440).setStrokeStyle(3, 0xffffff);
       this.bossBar = this.add.rectangle(width / 2 - 200, 58, 400, 16, 0xf28fad).setOrigin(0, 0.5);
     }
@@ -55,20 +57,31 @@ export default class HudScene extends Phaser.Scene {
     if (this.level.levelId === 'w1-1') this.showBanner(this.isTouch() ? t('hud.controlsTouch') : t('hud.controlsKeys'), 7000);
     this.level.events.on('boss-intro', this.onBossIntro, this);
     this.level.events.on('boss-open', this.onBossOpen, this);
+    // Changement de langue depuis la pause : on met à jour le nom du boss et on ferme la bannière en cours.
+    const offLang = onLangChange(() => {
+      if (this.bossName) this.bossName.setText(t(`boss.${this.bossType}.name`));
+      if (this.banner) {
+        this.banner.destroy();
+        this.banner = null;
+      }
+    });
     this.events.once('shutdown', () => {
       this.level.events.off('boss-intro', this.onBossIntro, this);
       this.level.events.off('boss-open', this.onBossOpen, this);
+      offLang();
     });
+    // Sauvegarde impossible (stockage plein ou bloqué) : on le dit plutôt que de perdre la progression en silence.
+    this.saveWarning = text(this, GAME_WIDTH / 2, GAME_HEIGHT - 24, t('common.saveFailed'), { size: 16, color: '#ffd166', stroke: COLORS.ink, bold: false }).setVisible(false);
 
     this.createTouch();
   }
 
   onBossIntro() {
-    this.showBanner(t('boss.w1.taunt'), 4000, 'desordre');
+    this.showBanner(t(`boss.${this.level.worldId}.taunt`), 4000, 'desordre');
   }
 
   onBossOpen() {
-    this.showBanner(t(this.isTouch() ? 'boss.hintOpenTouch' : 'boss.hintOpen'), 4500);
+    this.showBanner(t(`boss.${this.bossType}.${this.isTouch() ? 'hintTouch' : 'hint'}`), 4500);
   }
 
   isTouch() {
@@ -129,6 +142,7 @@ export default class HudScene extends Phaser.Scene {
     this.samples.forEach((s, i) => s.setFrame(st.samples[i] ? 'on' : 'off'));
     this.timeText.setText(formatTime(st.timeMs));
     if (this.bossBar && st.boss) this.bossBar.width = 400 * Math.max(0, st.boss.hp / st.boss.max);
+    this.saveWarning.setVisible(G.saveFailed);
     if (this.level.sys.isPaused()) resetTouch();
     else this.updateTouch(st);
   }

@@ -7,6 +7,18 @@ import { sound } from '../core/sound.js';
 // Les sprites ennemis sont dessinés tournés vers la gauche ; on retourne quand ils vont à droite.
 const DRAWN_FACING = -1;
 
+// Apparence des ennemis selon le thème (docs/decisions.md, D11). Même comportement partout.
+const SKINS = {
+  w1: { walker: 'amorce', floater: 'bulle', roller: 'plasmide' },
+  w2: { walker: 'poussiere', floater: 'reflet', roller: 'lentille' },
+  micro: { walker: 'bacterie', floater: 'virus', roller: 'plasmide' },
+};
+
+function skin(theme, layer, kind) {
+  const set = layer === 'micro' ? SKINS.micro : SKINS[theme] || SKINS.w1;
+  return set[kind];
+}
+
 class Enemy {
   constructor(scene, sprite, layer, kind) {
     this.scene = scene;
@@ -45,8 +57,8 @@ class Enemy {
 }
 
 export class Walker extends Enemy {
-  constructor(scene, x, y, layer, cfg) {
-    const key = layer === 'micro' ? 'bacterie' : 'amorce';
+  constructor(scene, x, y, layer, cfg, theme) {
+    const key = skin(theme, layer, 'walker');
     const s = scene.physics.add.sprite(x, y, key, 'walk-0').setOrigin(0.5, 1);
     s.body.setSize(52, 40).setOffset(10, 16);
     super(scene, s, layer, 'walker');
@@ -69,8 +81,8 @@ export class Walker extends Enemy {
 }
 
 export class Floater extends Enemy {
-  constructor(scene, x, y, layer, cfg) {
-    const key = layer === 'micro' ? 'virus' : 'bulle';
+  constructor(scene, x, y, layer, cfg, theme) {
+    const key = skin(theme, layer, 'floater');
     const s = scene.physics.add.sprite(x, y, key, 'float-0');
     s.body.setAllowGravity(false);
     s.body.setCircle(24, 8, 8);
@@ -95,8 +107,8 @@ export class Floater extends Enemy {
 }
 
 export class Roller extends Enemy {
-  constructor(scene, x, y, layer, cfg) {
-    const s = scene.physics.add.sprite(x, y, 'plasmide', 'roll');
+  constructor(scene, x, y, layer, cfg, theme) {
+    const s = scene.physics.add.sprite(x, y, skin(theme, layer, 'roller'), 'roll');
     s.body.setCircle(30, 6, 6);
     super(scene, s, layer, 'roller');
     this.speed = cfg.speed;
@@ -141,10 +153,15 @@ export class Roller extends Enemy {
   }
 }
 
-export function createEnemy(scene, char, x, y, layer, balance) {
+/** Les Reflets brillent : ils restent visibles dans les chambres noires. */
+export function glowsInDark(enemy) {
+  return enemy.key === 'reflet';
+}
+
+export function createEnemy(scene, char, x, y, layer, balance, theme = 'w1') {
   const e = balance.enemies;
-  if (char === 'a') return new Walker(scene, x, y, layer, e.amorce);
-  if (char === 'b') return new Floater(scene, x, y, layer, e.bulle);
-  if (char === 'p') return new Roller(scene, x, y, layer, e.plasmide);
+  if (char === 'a') return new Walker(scene, x, y, layer, e.amorce, theme);
+  if (char === 'b') return new Floater(scene, x, y, layer, e.bulle, theme);
+  if (char === 'p') return new Roller(scene, x, y, layer, e.plasmide, theme);
   return null;
 }

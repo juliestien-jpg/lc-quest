@@ -26,14 +26,39 @@ export default class BootScene extends Phaser.Scene {
   }
 
   async create() {
+    // Phaser n'attend pas une création asynchrone : on affiche nous-mêmes toute erreur de démarrage.
+    try {
+      await this.boot();
+    } catch (err) {
+      console.error('[boot]', err);
+      this.add
+        .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, 'Le jeu n\'a pas pu démarrer. / The game could not start.\nRecharge la page. / Please reload.', {
+          fontFamily: FONT,
+          fontSize: '20px',
+          color: '#ffd166',
+          align: 'center',
+          resolution: TEXT_RESOLUTION,
+        })
+        .setOrigin(0.5);
+    }
+  }
+
+  async boot() {
     G.worlds = this.cache.json.get('worlds');
     G.balance = this.cache.json.get('balance');
+    if (!G.worlds || !G.balance) throw new Error('data/worlds.json ou data/balance.json introuvable');
     initI18n(this.cache.json.get('i18n-fr'), this.cache.json.get('i18n-en'), G.settings.lang);
     applySettings();
 
     // Deuxième vague : fichiers facultatifs (niveaux, SVG). Le serveur peut répondre 200 avec une page
     // HTML pour un fichier absent : on vérifie le type de contenu avant de confier le fichier à Phaser.
-    const levelIds = G.worlds.worlds.filter((w) => w.playable).flatMap((w) => [...w.levels, w.boss, w.bonus]);
+    // data/levels/index.json liste les niveaux qui existent : on ne demande pas les autres (pas de 404 en ligne).
+    const index = await fetchTyped('data/levels/index.json', 'json');
+    const existing = Array.isArray(index) ? new Set(index) : null;
+    const levelIds = G.worlds.worlds
+      .filter((w) => w.playable)
+      .flatMap((w) => [...w.levels, w.boss, w.bonus])
+      .filter((id) => !existing || existing.has(id));
     const svgs = [
       { key: 'logo', url: 'assets/icons/logo.svg', size: { width: 900, height: 211 } },
       { key: 'logo-gold', url: 'assets/icons/logo-gold.svg', size: { width: 900, height: 211 } },
@@ -105,4 +130,6 @@ function createAnims(scene) {
   def('bacterie-walk', 'bacterie', ['walk-0', 'walk-1'], 5);
   def('bulle-float', 'bulle', ['float-0', 'float-1'], 3);
   def('virus-float', 'virus', ['float-0', 'float-1'], 3);
+  def('poussiere-walk', 'poussiere', ['walk-0', 'walk-1'], 5);
+  def('reflet-float', 'reflet', ['float-0', 'float-1'], 4);
 }

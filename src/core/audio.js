@@ -243,6 +243,16 @@ const VOICES = {
   bell(f, t, dur, vel, out) {
     bell(f, t, 0.17 * vel, Math.max(0.5, dur), out)
   },
+  glass(f, t, dur, vel, out) { // note de verre : sinus doux, deux harmoniques courtes, léger battement
+    tone({ f0: f, t, dur: Math.min(1.2, 0.55 + dur * 0.35), peak: 0.22 * vel, a: 0.004, dest: out })
+    tone({ f0: f * 1.004, t, dur: 0.4, peak: 0.05 * vel, a: 0.004, dest: out })
+    tone({ f0: f * 2.76, t, dur: 0.16, peak: 0.04 * vel, a: 0.002, dest: out })
+    tone({ f0: f * 5.4, t, dur: 0.05, peak: 0.01 * vel, a: 0.001, dest: out })
+  },
+  felt(f, t, dur, vel, out) { // petit clavier feutré
+    tone({ f0: f, t, dur: 0.4, peak: 0.16 * vel, a: 0.01, filter: { f0: 1500, f1: 600, t: 0.3 }, dest: out })
+    tone({ f0: f * 2, t, dur: 0.12, peak: 0.03 * vel, a: 0.006, dest: out })
+  },
   pad(f, t, dur, vel, out) {
     for (const dt of [-7, 7]) {
       tone({ f0: f, type: 'triangle', t, dur, peak: 0.07 * vel, a: Math.min(0.35, dur * 0.4), hold: true, rel: Math.min(0.5, dur * 0.4), detune: dt, filter: { f0: 900, q: 0.5 }, dest: out })
@@ -272,6 +282,15 @@ const DRUMS = {
   },
   sh(t, v, out) {
     noise({ t, dur: 0.07, peak: 0.07 * v, a: 0.015, filter: { type: 'bandpass', f0: 5200, q: 0.7 }, dest: out })
+  },
+  c(t, v, out) { // déclic d'obturateur, court et sec
+    noise({ t, dur: 0.022, peak: 0.1 * v, a: 0.001, filter: { type: 'bandpass', f0: 3400, q: 1.1 }, dest: out })
+    tone({ f0: 1250, t, dur: 0.03, peak: 0.05 * v, a: 0.001, dest: out })
+  },
+  d(t, v, out) { // double déclic : ouverture puis fermeture
+    DRUMS.c(t, v, out)
+    noise({ t: t + 0.055, dur: 0.03, peak: 0.07 * v, a: 0.001, filter: { type: 'bandpass', f0: 2300, q: 1 }, dest: out })
+    tone({ f0: 820, t: t + 0.055, dur: 0.04, peak: 0.05 * v, a: 0.001, dest: out })
   },
 }
 
@@ -404,6 +423,61 @@ const TRACKS = {
           '0:b5:2 2:e6:2 4:g6:2 6:b6:2 8:g6:4 12:e6:4',
           '0:c6:2 2:e6:2 4:a6:4 8:g6:2 10:e6:2 12:c6:4',
           '0:c#6:2 2:e6:2 4:g6:4 8:a6:4 12:e6:2 14:c#6:2',
+        ],
+      },
+    ],
+  },
+
+  // Salle d'imagerie et chambre noire : mystérieux et feutré. Ré dorien, notes de verre,
+  // déclics d'obturateur en percussion, basse douce. 32 mesures (A, B, pont, B).
+  w2: {
+    bpm: 96, loop: true, swing: 0.05,
+    lead: 'glass', leadVel: 0.85, bassVoice: 'bass', compVoice: 'felt', compVel: 0.5, pad: 'pad',
+    bass: '0:r:6 8:5:3 12:r:3',
+    comp: '3:1 7:2 11:1 15:3',
+    drums: { k: 'o.......o.......', d: '....x.......x...', c: '..o...o...o...o.', sh: '.o.o.o.o.o.o.o.o' },
+    order: [0, 1, 2, 1],
+    sections: [
+      {
+        chords: ['Dm7', 'Bbmaj7', 'Fmaj7', 'Am7', 'Dm7', 'G', 'Cmaj7', 'Am7'],
+        drums: { k: 'o.......o.......', d: '....x.......x...', c: '..o...o.........' },
+        melody: [
+          '2:a5:3 6:d6:2 8:f6:4 14:e6:2',
+          '0:d6:4 6:c6:2 8:bb5:3 12:d6:4',
+          '2:c6:3 6:f6:2 8:a5:4 14:g5:2',
+          '0:a5:2 3:c6:2 6:e6:4 12:d6:2 14:c6:2',
+          '2:f6:3 6:e6:2 8:d6:4 12:a5:4',
+          '0:b5:2 3:d6:3 8:g6:4 12:f6:2 14:e6:2',
+          '0:e6:4 6:d6:2 8:b5:3 12:g5:4',
+          '2:a5:2 4:c6:2 6:e6:4 12:d6:4',
+        ],
+      },
+      {
+        chords: ['Fmaj7', 'Em7', 'Dm7', 'G', 'Bbmaj7', 'Am7', 'Gsus', 'A7'],
+        melody: [
+          '0:a5:2 2:c6:2 4:f6:4 10:e6:2 12:c6:4',
+          '2:g5:2 4:b5:2 6:e6:4 12:g6:4',
+          '0:f6:3 4:d6:2 6:a5:2 8:d6:6',
+          '2:b5:2 4:d6:2 6:g6:4 12:f6:2 14:d6:2',
+          '0:d6:4 4:f6:2 6:a6:4 12:g6:2 14:f6:2',
+          '0:e6:3 4:c6:2 6:a5:2 8:c6:4 14:e6:2',
+          '0:d6:2 2:g6:2 4:c6:4 10:d6:2 12:g5:4',
+          '0:c#6:2 2:e6:2 4:a6:4 8:g6:2 10:e6:2 12:c#6:4',
+        ],
+      },
+      {
+        chords: ['Gmaj7', 'Em7', 'Cmaj7', 'Am7', 'Bbmaj7', 'Gm7', 'Gsus', 'A7'],
+        drums: { k: 'o.......o.......', c: 'x.......o.......', sh: '.o.o.o.o.o.o.o.o' },
+        comp: '1:2 5:1 9:2 13:1',
+        melody: [
+          '0:b5:6 8:d6:2 10:f#6:2 12:g6:4',
+          '0:e6:4 6:g6:2 8:b6:4 14:a6:2',
+          '0:g6:3 4:e6:2 8:b5:4 12:c6:4',
+          '2:e6:2 4:c6:2 6:a5:6 14:b5:2',
+          '0:d6:4 6:f6:2 8:a6:6',
+          '0:g6:3 4:bb5:2 6:d6:2 8:f6:4 12:d6:4',
+          '2:d6:2 4:g6:4 10:c6:2 12:d6:4',
+          '0:e6:2 3:c#6:2 6:a5:4 12:g5:2 14:e5:2',
         ],
       },
     ],
@@ -753,6 +827,33 @@ const SFX = {
   uiBack(t, o) {
     tone({ f0: 700, t, dur: 0.07, peak: 0.09, a: 0.001, dest: o })
     tone({ f0: 480, t: t + 0.05, dur: 0.12, peak: 0.09, a: 0.001, dest: o })
+  },
+  beamWarn(t, o) { // montée de lumière, ~0,8 s, qui s'arrête net quand le rayon part
+    tone({ f0: 380, f1: 1700, t, dur: 0.8, peak: 0.13, a: 0.7, hold: true, rel: 0.08, filter: { f0: 1200, f1: 4000, t: 0.8 }, dest: o })
+    tone({ f0: 760, f1: 3400, type: 'triangle', t, dur: 0.8, peak: 0.035, a: 0.7, hold: true, rel: 0.08, dest: o })
+    noise({ t, dur: 0.8, peak: 0.03, a: 0.7, filter: { type: 'bandpass', f0: 2500, f1: 7000, q: 1.4, t: 0.8 }, dest: o })
+  },
+  beamFire(t, o) { // colonne de lumière : attaque nette mais ronde, brillance qui s'éteint
+    tone({ f0: 1320, f1: 880, t, dur: 0.42, peak: 0.13, a: 0.005, dest: o })
+    tone({ f0: 660, f1: 440, type: 'triangle', t, dur: 0.4, peak: 0.06, a: 0.005, filter: { f0: 2200 }, dest: o })
+    tone({ f0: 2640, t, dur: 0.16, peak: 0.03, a: 0.003, dest: o })
+    noise({ t, dur: 0.38, peak: 0.1, a: 0.008, filter: { type: 'bandpass', f0: 3000, f1: 1100, q: 0.9 }, dest: o })
+    tone({ f0: 130, f1: 70, t, dur: 0.14, peak: 0.1, a: 0.004, dest: o })
+  },
+  focus(t, o) { // deux voix désaccordées qui convergent (netteté), puis clic de bague
+    tone({ f0: 500, f1: 1200, t, dur: 0.36, peak: 0.1, a: 0.03, filter: { f0: 3000 }, dest: o })
+    tone({ f0: 570, f1: 1200, t, dur: 0.36, peak: 0.09, a: 0.03, filter: { f0: 3000 }, dest: o })
+    tone({ f0: 1000, f1: 2400, type: 'triangle', t, dur: 0.34, peak: 0.025, a: 0.03, dest: o })
+    const c = t + 0.37
+    noise({ t: c, dur: 0.025, peak: 0.12, a: 0.001, filter: { type: 'bandpass', f0: 3500, q: 1.2 }, dest: o })
+    tone({ f0: 1800, t: c, dur: 0.035, peak: 0.09, a: 0.001, dest: o })
+    tone({ f0: 900, t: c + 0.03, dur: 0.05, peak: 0.07, a: 0.001, dest: o })
+    bell(2400, c + 0.01, 0.05, 0.25, o)
+  },
+  darkIn(t, o) { // souffle grave et court, comme une porte épaisse qui se referme
+    noise({ t, dur: 0.5, peak: 0.2, a: 0.11, filter: { f0: 520, f1: 140, t: 0.5, q: 0.6 }, dest: o })
+    tone({ f0: 95, f1: 55, t, dur: 0.5, peak: 0.13, a: 0.08, dest: o })
+    tone({ f0: 190, f1: 120, type: 'triangle', t, dur: 0.35, peak: 0.03, a: 0.08, filter: { f0: 500 }, dest: o })
   },
   pause(t, o) {
     bell(659, t, 0.1, 0.35, o)

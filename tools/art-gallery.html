@@ -43,7 +43,11 @@
 
 <script src="../vendor/phaser.min.js"></script>
 <script type="module">
-import { generateTextures, renderTerrain, renderBackground } from '../src/art/index.js';
+import { generateTextures, renderTerrain, renderBackground, setArtScale } from '../src/art/index.js';
+
+// ?hd=2 : rendu HD (D10), a appeler avant toute generation
+const HD = Math.min(2, Math.max(1, +(new URLSearchParams(location.search).get('hd') || 1) || 1));
+setArtScale(HD);
 
 const errs = document.getElementById('errs');
 function showErr(m) { errs.style.display = 'block'; errs.textContent += m + '\n'; }
@@ -80,10 +84,11 @@ function el(tag, attrs, ...kids) {
 function frameCanvas(tex, name, scale = 1) {
   const f = tex.get(name);
   const src = tex.getSourceImage();
+  const k = f.logicalScale || 1; // frames HD : cutWidth/cutHeight sont logiques, les pixels source sont k fois plus nombreux
   const c = document.createElement('canvas');
-  c.width = f.cutWidth; c.height = f.cutHeight;
-  c.getContext('2d').drawImage(src, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
-  if (scale !== 1) { c.style.width = c.width * scale + 'px'; }
+  c.width = Math.round(f.cutWidth * k); c.height = Math.round(f.cutHeight * k);
+  c.getContext('2d').drawImage(src, f.cutX, f.cutY, c.width, c.height, 0, 0, c.width, c.height);
+  c.style.width = f.cutWidth * scale + 'px';
   return c;
 }
 
@@ -100,6 +105,7 @@ function testGrid() {
   set(7, 10, 14, '='); set(6, 24, 28, '='); set(8, 31, 35, '=');
   set(4, 15, 18, '#'); set(5, 15, 18, '#');
   set(5, 36, 37, '#');
+  set(5, 9, 12, '~'); set(8, 23, 27, '~'); // plateformes floues (D11)
   return g.map((r) => r.join(''));
 }
 
@@ -118,15 +124,17 @@ function preview(scene, themeId, withSprites) {
   // fond : un TileSprite par plan, ici sans defilement
   layers.forEach((l) => {
     const img = scene.textures.get(l.key).getSourceImage();
-    for (let ox = 0; ox < W; ox += 2048) x.drawImage(img, ox, l.y);
+    for (let ox = 0; ox < W; ox += 2048) x.drawImage(img, ox, l.y, 2048, 720);
   });
-  chunks.forEach((ch) => x.drawImage(scene.textures.get(ch.key).getSourceImage(), ch.x, ch.y));
+  chunks.forEach((ch) => x.drawImage(scene.textures.get(ch.key).getSourceImage(), ch.x, ch.y, ch.width, ch.height));
   if (withSprites) {
     const spr = (key, frame, px, py, ox, oy) => {
       const tex = scene.textures.get(key);
       const f = tex.get(frame === undefined ? '__BASE' : frame);
-      x.drawImage(tex.getSourceImage(), f.cutX, f.cutY, f.cutWidth, f.cutHeight, px - f.cutWidth * ox, py - f.cutHeight * oy, f.cutWidth, f.cutHeight);
+      const k = f.logicalScale || 1;
+      x.drawImage(tex.getSourceImage(), f.cutX, f.cutY, f.cutWidth * k, f.cutHeight * k, px - f.cutWidth * ox, py - f.cutHeight * oy, f.cutWidth, f.cutHeight);
     };
+    const w2 = themeId.endsWith('w2');
     const T = 64;
     spr('lumi', 'run-1', 6 * T + 32, 7 * T, 0.5, 1);
     spr('lumi', 'idle-0', 2 * T, 10 * T, 0.5, 1);
@@ -142,11 +150,21 @@ function preview(scene, themeId, withSprites) {
     spr('hotplate', 'cold', 26 * T, 9 * T, 0, 0);
     spr('fragile', undefined, 19 * T, 9 * T, 0, 0);
     spr('band', undefined, 12 * T, 8 * T, 0, 0);
-    spr('amorce', 'walk-0', 33 * T, 10 * T, 0.5, 1);
-    spr('bacterie', 'walk-1', 35 * T, 10 * T, 0.5, 1);
-    spr('bulle', 'float-0', 10 * T, 5 * T, 0.5, 0.5);
-    spr('virus', 'float-1', 13 * T, 5 * T, 0.5, 0.5);
-    spr('plasmide', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5);
+    if (w2) {
+      spr('poussiere', 'walk-0', 33 * T, 10 * T, 0.5, 1);
+      spr('poussiere', 'stun', 35 * T, 10 * T, 0.5, 1);
+      spr('reflet', 'float-0', 10 * T + 20, 4 * T, 0.5, 0.5);
+      spr('reflet', 'float-1', 14 * T, 3 * T, 0.5, 0.5);
+      spr('lentille', 'roll', 31 * T + 32, 10 * T - 36, 0.5, 0.5);
+      spr('beam', 'fire', 30 * T + 32, 0, 0.5, 0);
+      spr('beam', 'warn', 2 * T - 10, 0, 0.5, 0);
+    } else {
+      spr('amorce', 'walk-0', 33 * T, 10 * T, 0.5, 1);
+      spr('bacterie', 'walk-1', 35 * T, 10 * T, 0.5, 1);
+      spr('bulle', 'float-0', 10 * T, 5 * T, 0.5, 0.5);
+      spr('virus', 'float-1', 13 * T, 5 * T, 0.5, 0.5);
+      spr('plasmide', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5);
+    }
     spr('goal', undefined, 38 * T, 10 * T, 0.5, 1);
     spr('heart', 'full', 8 * T, 3 * T, 0.5, 0.5);
     spr('lamelle', undefined, 8 * T + 40, 6 * T, 0.5, 0.5);
@@ -161,8 +179,8 @@ function run(scene) {
   const t0 = performance.now();
   try { generateTextures(scene); } catch (e) { showErr('generateTextures : ' + (e.stack || e)); }
   const dt = performance.now() - t0;
-  stat.textContent = 'generateTextures : ' + dt.toFixed(0) + ' ms';
-  document.getElementById('regen').onclick = () => { const a = performance.now(); generateTextures(scene); stat.textContent = 'generateTextures (2e passe) : ' + (performance.now() - a).toFixed(0) + ' ms'; };
+  stat.textContent = 'HD x' + HD + ' | generateTextures : ' + dt.toFixed(0) + ' ms';
+  document.getElementById('regen').onclick = () => { const a = performance.now(); generateTextures(scene); stat.textContent = 'HD x' + HD + ' | generateTextures (2e passe) : ' + (performance.now() - a).toFixed(0) + ' ms'; };
 
   const keys = scene.textures.getTextureKeys().filter((k) => !SKIP.has(k));
   const nav = el('div', { className: 'nav' }, el('b', { textContent: 'Aller a : ' }));
@@ -173,7 +191,7 @@ function run(scene) {
   const only = qs.get('only') ? qs.get('only').split(',') : null; // ?only=lumi,coin&zoom=3
   const zoom = +(qs.get('zoom') || 1);
   // Apercus du terrain et des fonds
-  for (const [id, label] of only ? [] : [['w1', 'Terrain + fond : w1'], ['micro-w1', 'Terrain + fond : micro-w1']]) {
+  for (const [id, label] of only ? [] : [['w1', 'Terrain + fond : w1'], ['micro-w1', 'Terrain + fond : micro-w1'], ['w2', 'Terrain + fond : w2 (avec ~ plateformes floues)'], ['micro-w2', 'Terrain + fond : micro-w2 (avec ~ plateformes floues)']]) {
     add('prev-' + id, id);
     out.append(el('h2', { id: 'prev-' + id, textContent: label }));
     try {
@@ -181,6 +199,20 @@ function run(scene) {
       const box = el('div', { className: 'prev', title: 'Cliquer pour agrandir / reduire' }, p.canvas);
       box.onclick = () => box.classList.toggle('full');
       out.append(box);
+      if (id.endsWith('w2')) {
+        // simulation de chambre noire : tout est assombri sauf un halo (rayon ~ 4 tuiles) autour de Lumi
+        const d = document.createElement('canvas');
+        d.width = p.canvas.width; d.height = p.canvas.height;
+        const dx = d.getContext('2d');
+        dx.drawImage(p.canvas, 0, 0);
+        const lx = 6 * 64 + 32, ly = 7 * 64 - 40;
+        const g = dx.createRadialGradient(lx, ly, 40, lx, ly, 256);
+        g.addColorStop(0, 'rgba(0,0,10,0)'); g.addColorStop(0.55, 'rgba(0,0,10,0.35)'); g.addColorStop(1, 'rgba(0,0,10,0.9)');
+        dx.fillStyle = g; dx.fillRect(0, 0, d.width, d.height);
+        const box2 = el('div', { className: 'prev', title: 'Simulation de chambre noire (halo autour de Lumi)' }, d);
+        box2.onclick = () => box2.classList.toggle('full');
+        out.append(el('div', { textContent: 'Simulation chambre noire (halo de 4 tuiles autour de Lumi) :' }), box2);
+      }
       out.append(el('div', { textContent: 'renderBackground : ' + p.tb.toFixed(0) + ' ms, renderTerrain : ' + p.tt.toFixed(0) + ' ms (' + p.chunks + ' morceaux)' }));
       // plans de fond isoles
       const row = el('div', { className: 'row' });
@@ -188,7 +220,7 @@ function run(scene) {
         const img = scene.textures.get(l.key).getSourceImage();
         const c = document.createElement('canvas');
         c.width = 1024; c.height = 360;
-        c.getContext('2d').drawImage(img, 0, 0, 2048, 720, 0, 0, 1024, 360);
+        c.getContext('2d').drawImage(img, 0, 0, img.width, img.height, 0, 0, 1024, 360);
         c.style.maxWidth = '100%';
         row.append(el('figure', { className: 'chk' }, c, document.createTextNode(l.key + '  facteur ' + l.scrollFactor)));
       });
@@ -209,7 +241,7 @@ function run(scene) {
     add('t-' + key, key);
     const tex = scene.textures.get(key);
     const names = tex.getFrameNames();
-    out.append(el('h2', { id: 't-' + key, textContent: key + (names.length ? '  (' + names.length + ' frames)' : '') + '  ' + tex.getSourceImage().width + 'x' + tex.getSourceImage().height }));
+    out.append(el('h2', { id: 't-' + key, textContent: key + (names.length ? '  (' + names.length + ' frames)' : '') + '  ' + tex.getSourceImage().width + 'x' + tex.getSourceImage().height + (HD !== 1 ? ' (HD x' + HD + ')' : '') }));
     const row = el('div', { className: 'row' });
     if (names.length) {
       for (const n of names) {
@@ -221,7 +253,8 @@ function run(scene) {
       const c = document.createElement('canvas');
       c.width = src.width; c.height = src.height;
       c.getContext('2d').drawImage(src, 0, 0);
-      if (zoom !== 1) c.style.width = c.width * zoom + 'px';
+      const k = src.hdScale || 1;
+      if (zoom !== 1 || k !== 1) c.style.width = (c.width / k) * zoom + 'px';
       row.append(el('figure', { className: 'chk' + (zoom === 1 ? ' big' : '') }, c, document.createTextNode(key + '  ' + c.width + 'x' + c.height)));
     }
     out.append(row);

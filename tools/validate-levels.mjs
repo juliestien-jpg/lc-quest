@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const levelsDir = join(root, 'data', 'levels');
 const balance = JSON.parse(readFileSync(join(root, 'data', 'balance.json'), 'utf8'));
 
-const LEGEND = new Set('.#=^oSZCPFKabpMHhx+'.split(''));
+const LEGEND = new Set('.#=~^oSZCPFKabpMHhx+'.split(''));
 const SOLID = new Set('#xh'.split(''));
 const SUPPORT = new Set('#=hx'.split(''));
 const MICRO_FORBIDDEN = ['C', 'P', 'F', 'K'];
@@ -62,9 +62,36 @@ function validate(file) {
 
   if (lv.type === 'boss') {
     if (W !== 20 || H !== 11) err(`arene de boss : ${W}x${H} au lieu de 20x11`);
+  } else if (lv.type === 'bonus') {
+    if (H !== 12) err(`hauteur ${H} au lieu de 12`);
+    if (W < 100 || W > 180) err(`largeur ${W} hors de 100-180 (bonus)`);
   } else {
     if (H !== 12) err(`hauteur ${H} au lieu de 12`);
     if (W < 150 || W > 220) err(`largeur ${W} hors de 150-220`);
+  }
+
+  // Champ boss (D11)
+  if (lv.boss !== undefined) {
+    if (lv.type !== 'boss') err('champ "boss" reserve aux niveaux de type boss');
+    else if (!['thermo', 'objectif'].includes(lv.boss)) err(`boss inconnu : ${lv.boss} (thermo | objectif)`);
+  }
+
+  // Chambres noires (D11)
+  const dark = lv.dark;
+  if (dark !== undefined) {
+    if (lv.type === 'boss') err('"dark" interdit sur une arene de boss');
+    if (!Array.isArray(dark)) err('"dark" doit etre un tableau de paires [c0, c1]');
+    else {
+      let prev = -1;
+      dark.forEach((pair, i) => {
+        if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isInteger)) { err(`dark[${i}] : paire [c0, c1] d'entiers attendue`); return; }
+        const [c0, c1] = pair;
+        if (c0 < 0 || c1 >= W) err(`dark[${i}] : [${c0}, ${c1}] hors des bornes 0-${W - 1}`);
+        if (c0 > c1) err(`dark[${i}] : c0 > c1`);
+        if (c0 <= prev) err(`dark[${i}] : pas croissante ou chevauche la precedente`);
+        prev = c1;
+      });
+    }
   }
 
   const coins = { normal: count(normal, 'o'), micro: count(micro, 'o') };
@@ -110,6 +137,29 @@ function validate(file) {
     if (!SUPPORT.has(u) || u === 'h') warn(`C (${x},${y}) : pas posee sur un sol stable`);
   }
 
+  // Plateformes floues : doivent avoir un appui solide dans l'autre couche
+  for (const [name, rows, other] of [['normal', normal, micro], ['micro', micro, normal]]) {
+    for (const [x, y] of find(rows, '~')) {
+      const o = at(other, x, y);
+      if (o !== '=' && o !== '#') warn(`~ ${name} (${x},${y}) : pas de = ni de # a la meme case dans l'autre couche`);
+    }
+  }
+  // Chambres noires : trous et pieces de guidage (avertissements)
+  if (Array.isArray(dark)) {
+    for (const pair of dark) {
+      if (!Array.isArray(pair) || pair.length !== 2) continue;
+      const [c0, c1] = pair;
+      let run = 0, runStart = c0, nCoins = 0;
+      for (let x = c0; x <= c1 && x < W; x++) {
+        const walkable = SUPPORT.has(at(normal, x, 10)) || SUPPORT.has(at(normal, x, 11)) || [8, 9, 10].some((yy) => 'MH'.includes(at(normal, x, yy)));
+        for (let y = 0; y < H; y++) if (normal[y][x] === 'o') nCoins++;
+        if (!walkable) { if (!run) runStart = x; run++; if (run === 3) warn(`dark [${c0},${c1}] : trou de plus de 2 tuiles a partir de la colonne ${runStart}`); }
+        else run = 0;
+      }
+      if (nCoins < (c1 - c0 + 1) / 8) warn(`dark [${c0},${c1}] : peu de pieces de guidage (${nCoins} pour ${c1 - c0 + 1} colonnes)`);
+    }
+  }
+
   // Plateformes mobiles
   const platforms = lv.platforms || {};
   for (const [name, rows] of [['normal', normal], ['micro', micro]]) {
@@ -142,7 +192,7 @@ function validate(file) {
   for (const ch of 'abp') enemies[ch] = count(normal, ch) + count(micro, ch);
   const info = {
     W, H, coins, S, enemies, Z: [zN.length, zM.length],
-    C: count(normal, 'C'), hearts: count(normal, '+') + count(micro, '+'), par: lv.parTimeSec,
+    C: count(normal, 'C'), tilde: [count(normal, '~'), count(micro, '~')], dark: Array.isArray(dark) ? dark.map((d) => d.join('-')).join(',') : '-', boss: lv.boss || '-', hearts: count(normal, '+') + count(micro, '+'), par: lv.parTimeSec,
   };
   return { errors, warnings, info };
 }
@@ -150,14 +200,34 @@ function validate(file) {
 const args = process.argv.slice(2);
 const files = args.length
   ? args
-  : readdirSync(levelsDir).filter((f) => f.endsWith('.json')).sort().map((f) => join(levelsDir, f));
+  : readdirSync(levelsDir).filter((f) => f.endsWith('.json') && f !== 'index.json').sort().map((f) => join(levelsDir, f));
 let failed = 0;
 if (!files.length) console.log('Aucun niveau dans data/levels/');
+
+// data/levels/index.json : le jeu ne charge que les niveaux listés ; la liste doit correspondre aux fichiers.
+if (!args.length) {
+  let index = null;
+  try {
+    index = JSON.parse(readFileSync(join(levelsDir, 'index.json'), 'utf8'));
+  } catch {
+    console.log('index.json : ERREUR fichier absent ou JSON invalide');
+    failed++;
+  }
+  if (index) {
+    const onDisk = files.map((f) => basename(f, '.json'));
+    const missing = onDisk.filter((id) => !index.includes(id));
+    const extra = index.filter((id) => !onDisk.includes(id));
+    if (missing.length || extra.length) {
+      console.log(`index.json : ERREUR ${missing.length ? 'absents de l\'index : ' + missing.join(', ') : ''}${extra.length ? ' listés sans fichier : ' + extra.join(', ') : ''}`);
+      failed++;
+    } else console.log(`index.json : ${index.length} niveaux, conforme aux fichiers`);
+  }
+}
 for (const f of files) {
   const { errors, warnings, info } = validate(f);
   const name = basename(f);
   if (info) {
-    console.log(`${name} : ${info.W}x${info.H} | pieces ${info.coins.normal}+${info.coins.micro}=${info.coins.normal + info.coins.micro} | S ${info.S.normal}n/${info.S.micro}m | ennemis a${info.enemies.a} b${info.enemies.b} p${info.enemies.p} | Z ${info.Z[0]}n/${info.Z[1]}m | C ${info.C} | coeurs ${info.hearts} | temps cible ${info.par}s`);
+    console.log(`${name} : ${info.W}x${info.H} | pieces ${info.coins.normal}+${info.coins.micro}=${info.coins.normal + info.coins.micro} | S ${info.S.normal}n/${info.S.micro}m | ennemis a${info.enemies.a} b${info.enemies.b} p${info.enemies.p} | Z ${info.Z[0]}n/${info.Z[1]}m | C ${info.C} | coeurs ${info.hearts} | ~ ${info.tilde[0]}n/${info.tilde[1]}m | dark ${info.dark} | temps cible ${info.par}s${info.boss !== '-' ? ' | boss ' + info.boss : ''}`);
   } else console.log(`${name} :`);
   for (const w of warnings) console.log(`  AVERTISSEMENT ${w}`);
   for (const e of errors) console.log(`  ERREUR ${e}`);

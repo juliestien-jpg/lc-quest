@@ -236,6 +236,8 @@ export function applyBossResult(save, worldId, worlds)     // boss vaincu → bo
 | `"dark": [[c0, c1], …]` | colonnes (bornes incluses) où la couche normale est une **chambre noire** : l'écran s'assombrit sauf un halo autour de Lumi (lumière de l'oculaire, rayon ≈ 4 tuiles). Les échantillons rares et les Reflets brillent à travers le noir. Pas d'effet en couche micro. |
 | `"boss": "thermo" \| "objectif"` | pour `type: "boss"`, le boss de l'arène (défaut `thermo`). |
 
+`data/levels/index.json` liste les identifiants des niveaux qui existent. Le jeu ne charge que ceux-là (pas de 404 pour un bonus encore absent) et `tools/validate-levels.mjs` vérifie que la liste correspond exactement aux fichiers.
+
 **Apparence des ennemis par thème** (même comportement que D3) :
 
 | Thème | `a` (marcheur) | `b` (flotteur) | `p` (rouleur) |

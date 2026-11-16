@@ -241,7 +241,7 @@ function heartFrame(c, name) {
 // ---------------- Ennemis ----------------
 const DARK = '#2a1630';
 
-function angryEyes(c, x, y, gap, r = 5.5, dx = 1.5) {
+export function angryEyes(c, x, y, gap, r = 5.5, dx = 1.5) {
   for (const s of [-1, 1]) {
     c.beginPath();
     c.ellipse(x + s * gap, y, r, r * 1.05, 0, 0, Math.PI * 2);
@@ -266,7 +266,7 @@ function angryEyes(c, x, y, gap, r = 5.5, dx = 1.5) {
   c.stroke();
 }
 
-function xEyes(c, x, y, gap) {
+export function xEyes(c, x, y, gap) {
   c.strokeStyle = DARK;
   c.lineWidth = 2.6;
   c.lineCap = 'round';
@@ -280,7 +280,7 @@ function xEyes(c, x, y, gap) {
   }
 }
 
-function dizzy(c, x, y) {
+export function dizzy(c, x, y) {
   c.save();
   c.fillStyle = GOLD;
   c.strokeStyle = '#fff';

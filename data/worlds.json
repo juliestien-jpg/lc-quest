@@ -15,7 +15,7 @@
       "map": { "x": 170, "y": 480 }
     },
     {
-      "id": "w2", "addon": "photobank", "theme": "w2", "playable": false,
+      "id": "w2", "addon": "photobank", "theme": "w2", "playable": true,
       "levels": ["w2-1", "w2-2", "w2-3"], "boss": "w2-boss", "bonus": "w2-bonus",
       "unlock": { "coins": 150, "boss": "w1", "addons": 0 },
       "map": { "x": 350, "y": 350 }

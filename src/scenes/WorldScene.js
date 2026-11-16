@@ -78,12 +78,12 @@ export default class WorldScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1e3440, 0.25).setOrigin(0);
   }
 
+  /** Premier niveau ouvert et pas encore terminé ; sinon le dernier niveau ouvert. */
   lastUnlockedIndex(ids) {
-    let idx = 0;
-    ids.forEach((id, i) => {
-      if (this.available(id) && isLevelUnlocked(G.save, id, G.worlds) && !levelRecord(G.save, id).cleared) idx = idx || i;
-    });
-    return idx;
+    const open = ids.map((id, i) => ({ id, i })).filter(({ id }) => this.available(id) && isLevelUnlocked(G.save, id, G.worlds));
+    const todo = open.find(({ id }) => !levelRecord(G.save, id).cleared && !(levelKind(id, G.worlds) === 'boss' && G.save.bosses?.[this.worldId]));
+    if (todo) return todo.i;
+    return open.length ? open[open.length - 1].i : 0;
   }
 
   available(id) {

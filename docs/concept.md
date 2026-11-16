@@ -184,3 +184,7 @@ labmate_paper/
 - **Agents** : les agents de `.claude/agents/` sont réécrits pour ce jeu.
 
 Aucune question de cadrage ne reste ouverte.
+
+## 11. À faire en fin de conception
+
+- **Plein écran sur mobile** (demandé le 16/11/2026) : sur téléphone et tablette, le jeu doit pouvoir occuper tout l'écran, sans la barre d'adresse ni l'interface du navigateur autour. Pistes : bouton plein écran (API Fullscreen, déclenchée par un geste), verrouillage en paysage une fois en plein écran, et manifeste web (`display: fullscreen`) pour l'ajout à l'écran d'accueil. Cible : Chrome Android (Safari et iOS hors périmètre).
