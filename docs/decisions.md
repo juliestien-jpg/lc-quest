@@ -274,7 +274,7 @@ export function applyBossResult(save, worldId, worlds)     // boss vaincu → bo
 |---|---|---|
 | `i` | **glace** | bloc plein comme `#`, mais glissant : sur la glace, Lumi accélère et freine 4 fois moins vite. Dessiné par `renderTerrain` (dessus givré). |
 | `v` | **évent d'azote** | case non solide, posée sur un sol ; souffle une colonne d'air vers le haut jusqu'au premier bloc plein (au plus 8 cases). Dans la colonne, une chute est freinée, et en saut plané Lumi **monte**. |
-| `<` `>` | **tapis convoyeur** | bloc plein qui entraîne vers la gauche / la droite ce qui est posé dessus (Lumi et ennemis). |
+| `<` `>` | **tapis convoyeur** | bloc plein qui entraîne Lumi vers la gauche / la droite quand il est posé dessus (les ennemis ne sont pas entraînés). |
 | `O` | **centrifugeuse** | plateforme de 2 tuiles qui tourne en cercle ; la case est le **centre** du cercle (rayon `rangeTiles`, 2 par défaut ; `periodSec` 6 par défaut ; réglables dans `platforms`). |
 | `D` | **porte** | bloc plein ; s'efface quand une lamelle touche un lecteur `R` à 16 colonnes ou moins (toutes les portes à portée s'ouvrent, et restent ouvertes). |
 | `R` | **lecteur de code-barres** | cible non solide fixée au mur, à toucher avec une lamelle. Au moins un `R` doit être à 16 colonnes ou moins de chaque `D`. |

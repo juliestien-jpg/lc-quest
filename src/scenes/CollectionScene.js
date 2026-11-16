@@ -59,7 +59,7 @@ export default class CollectionScene extends Phaser.Scene {
       if (!complete) return;
       if (G.settings.skin === 'gold') updateSettings({ skin: 'normal' });
       else if (await loadGoldLumi(this)) updateSettings({ skin: 'gold' });
-      goldBtn.setLabel(goldLabel());
+      if (goldBtn.active) goldBtn.setLabel(goldLabel()); // la scène a pu changer pendant le chargement
     }, { width: 300, height: 64, size: 18, icon: 'star' });
     goldBtn.setEnabled(complete);
     items.push(goldBtn);

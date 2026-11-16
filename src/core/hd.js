@@ -12,9 +12,12 @@ function computeScale() {
   const forced = parseFloat(params.get('hd'));
   if (Number.isFinite(forced)) return clamp(forced, 1, 2);
   const dpr = window.devicePixelRatio || 1;
-  const fit = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
-  // Téléphones et tablettes : plafond à 1,5 (mémoire graphique et autonomie limitées).
+  // Téléphones et tablettes : plafond à 1,5 (mémoire graphique et autonomie limitées), et calcul fait
+  // pour l'écran en paysage même si la page s'ouvre en portrait (le jeu se joue en paysage).
   const handheld = (navigator.maxTouchPoints || 0) > 0 && Math.min(window.screen.width, window.screen.height) < 900;
+  const w = handheld ? Math.max(window.innerWidth, window.innerHeight) : window.innerWidth;
+  const h = handheld ? Math.min(window.innerWidth, window.innerHeight) : window.innerHeight;
+  const fit = Math.min(w / GAME_WIDTH, h / GAME_HEIGHT);
   return clamp(Math.ceil(dpr * fit * 4) / 4, 1, handheld ? 1.5 : 2);
 }
 

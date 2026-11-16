@@ -74,8 +74,9 @@ export default class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', unlock);
     // Sur téléphone ou tablette, le premier toucher passe aussi en plein écran (geste requis par le navigateur).
     if (this.sys.game.device.input.touch && this.fullBtn && !this.scale.isFullscreen && !G.autoFullscreenDone) {
-      this.input.once('pointerup', (p) => {
-        if (!p.wasTouch || this.scale.isFullscreen) return;
+      this.input.once('pointerup', (p, over) => {
+        // Si ce premier toucher vise le bouton plein écran, c'est lui qui s'en charge.
+        if (!p.wasTouch || this.scale.isFullscreen || over?.includes(this.fullBtn)) return;
         G.autoFullscreenDone = true;
         toggleFullscreen(this);
       });

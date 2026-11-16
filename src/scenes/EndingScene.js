@@ -15,6 +15,9 @@ export default class EndingScene extends Phaser.Scene {
   }
 
   create() {
+    // La même instance de scène est réutilisée si l'on refait le boss final : on repart de zéro.
+    this.creditsShown = false;
+    this.page = 0;
     setupCamera(this);
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1e3440).setOrigin(0);
     this.loading = text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, t('common.loading'), { size: 28, color: COLORS.paper });
@@ -46,7 +49,7 @@ export default class EndingScene extends Phaser.Scene {
     panel(this, W / 2, 572, 1000, 150);
     this.caption = text(this, W / 2, 572, '', { size: 25, wrap: 940, bold: false });
     this.nextBtn = button(this, W - 220, H - 50, t('intro.next'), () => this.next(), { width: 300, height: 72, size: 26, icon: 'play' });
-    this.nav = new MenuNav(this, [this.nextBtn]);
+    this.nav = new MenuNav(this, [this.nextBtn], { onBack: () => goTo(this, 'Map', { world: 'w7' }) });
     this.nav.focus(0, false);
     this.input.on('pointerdown', (p, over) => {
       if (!over.length) this.next();

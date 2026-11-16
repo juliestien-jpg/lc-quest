@@ -338,8 +338,27 @@ export class Boss {
     return true;
   }
 
-  onLumiCollide(lumi, now) {
+  /** Lumi réapparaît : on annule la charge, les rayons et les vagues, et le boss reprend calmement. */
+  onLumiRespawn(now) {
     if (this.defeated) return;
+    const s = this.sprite;
+    if (this.dashing) {
+      this.scene.tweens.killTweensOf(s);
+      this.dashing = false;
+      this.baseX = s.x;
+    }
+    this.beams.forEach((b) => b.sprite.destroy());
+    this.waves.forEach((w) => w.sprite.destroy());
+    this.beams = [];
+    this.waves = [];
+    if (!this.vulnerable && this.state !== 'intro') {
+      s.setFrame('idle').clearTint();
+      this.setState('pause', now, this.phase.pauseMs);
+    }
+  }
+
+  onLumiCollide(lumi, now) {
+    if (this.defeated || this.scene.respawning) return;
     const lb = lumi.sprite.body;
     const onTop = lb.bottom <= this.sprite.body.top + 6;
     if (!onTop) {

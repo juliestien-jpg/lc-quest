@@ -2,6 +2,7 @@
 // en rejouant un niveau, et on évite les collisions de clés de texture.
 import { G } from './state.js';
 import { refreshAnims } from './anims.js';
+import { ensureTextures } from './tex.js';
 
 const worldsReady = new Set(['w1']);
 
@@ -19,6 +20,7 @@ export async function ensureWorld(scene, worldId) {
     console.warn(`[art] monde ${worldId} indisponible, rectangles de remplacement`, err);
   }
   worldsReady.add(worldId);
+  ensureTextures(scene); // rattrape une frame du contrat oubliée par l'art du monde
   refreshAnims(scene);
 }
 

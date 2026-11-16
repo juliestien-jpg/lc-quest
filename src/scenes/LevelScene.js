@@ -13,6 +13,7 @@ import { Thermo } from '../entities/Thermo.js';
 import { Objectif } from '../entities/Objectif.js';
 import { applyLevelResult, applyBossResult } from '../rules/levelResult.js';
 import { levelRecord } from '../rules/progression.js';
+import { completion } from '../rules/completion.js';
 import { DEPTH, TILE, GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 import { RENDER_SCALE, fixedX, fixedY } from '../core/hd.js';
 
@@ -80,6 +81,11 @@ export default class LevelScene extends Phaser.Scene {
     this.checkpoints = [];
     this.coinCount = 0;
     this.sampleCount = 0;
+    // La même instance de scène sert pour tous les niveaux : rien ne doit survivre d'un niveau à l'autre.
+    this.boss = null;
+    this.bossType = null;
+    this.goal = null;
+    this.pauseRequested = false;
     this.openDoors = new Set();
     this.crumbled = new Set();
     this.agendaSlot = 1;
@@ -111,7 +117,9 @@ export default class LevelScene extends Phaser.Scene {
 
     const start = this.findChar('normal', 'P') || { col: 2, row: this.rows - 2 };
     this.respawnPoint = this.cellFoot(start.col, start.row);
-    this.lumi = new Lumi(this, this.respawnPoint.x, this.respawnPoint.y, bal, { texture: G.settings.skin === 'gold' && G.goldReady ? 'lumi-gold' : 'lumi' });
+    // Lumi doré : seulement si la partie en cours est à 100 % (le choix est un réglage, partagé entre parties).
+    const gold = G.settings.skin === 'gold' && G.goldReady && completion(G.save, G.worlds).percent >= 100;
+    this.lumi = new Lumi(this, this.respawnPoint.x, this.respawnPoint.y, bal, { texture: gold ? 'lumi-gold' : 'lumi' });
     this.lumiLevel = this.levelId;
     this.lamelles = this.physics.add.group({ allowGravity: false });
     this.tubes = this.physics.add.group();
@@ -163,6 +171,16 @@ export default class LevelScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur);
       sound.micro(false);
     });
+    // Téléphone passé en portrait : l'écran « Tourne ton appareil » couvre le jeu ; on met en pause
+    // et on relâche les boutons tactiles (un doigt posé ne recevrait jamais son « pointerup »).
+    const portrait = window.matchMedia?.('(orientation: portrait) and (pointer: coarse)');
+    const onOrientation = (e) => {
+      if (!e.matches) return;
+      resetTouch();
+      this.openPause();
+    };
+    portrait?.addEventListener?.('change', onOrientation);
+    this.events.once('shutdown', () => portrait?.removeEventListener?.('change', onOrientation));
     const onResume = () => {
       resetTouch();
       this.controls.update();
@@ -692,8 +710,7 @@ export default class LevelScene extends Phaser.Scene {
         if (block.state === 'hot' && onTop) this.damageLumi(block.x + TILE / 2);
         break;
       case 'conveyor':
-        if (onTop) this.conveyorDir = block.dir;
-        break;
+        break; // l'entraînement est lu à chaque image dans lumiEnv (indépendant des pas de physique)
       case 'tramp':
         if (onTop && b.velocity.y >= 0 && !this.lumi.frozen) {
           this.lumi.bounceTo(this.bal.tramp.velocity);
@@ -752,9 +769,12 @@ export default class LevelScene extends Phaser.Scene {
         sound.sfx('agendaTick');
       }
       const blink = toSwap < ag.warnMs && Math.floor(now / 100) % 2 === 0;
+      const lb = this.lumi.body;
       for (const n of LAYERS) {
         for (const a of this.L[n].agenda) {
-          const active = a.slot === slot;
+          let active = a.slot === slot;
+          // Un bloc ne devient pas plein sur Lumi : il attend que la case soit libre.
+          if (active && !a.body.enable && n === this.layer && lb.right > a.x && lb.left < a.x + TILE && lb.bottom > a.y && lb.top < a.y + TILE) active = false;
           if (a.body.enable !== active) a.body.enable = active;
           a.setAlpha(active ? (blink ? 0.55 : 1) : 0.22);
         }
@@ -794,7 +814,10 @@ export default class LevelScene extends Phaser.Scene {
     const footRow = Math.floor((b.bottom + 2) / TILE);
     const midRow = Math.floor((b.top + b.height / 2) / TILE);
     const L = this.L[this.layer];
-    const ice = this.lumi.onFloor() && this.charAt(this.layer, col, footRow) === 'i';
+    const under = this.lumi.onFloor() ? this.charAt(this.layer, col, footRow) : '.';
+    const ice = under === 'i';
+    // Tapis : lu à chaque image (une collision n'arrive qu'aux pas de physique, à 60 Hz fixes).
+    this.conveyorDir = under === '>' ? 1 : under === '<' ? -1 : 0;
     const vent = L.vents.some((v) => Math.abs(this.lumi.x - v.x) < 40 && b.bottom > v.top && b.top < v.bottom);
     const water = this.charAt(this.layer, col, midRow) === 'w';
     const waterSurface = water && this.charAt(this.layer, col, Math.floor((b.top - 6) / TILE)) !== 'w';
@@ -995,6 +1018,7 @@ export default class LevelScene extends Phaser.Scene {
     this.respawning = true;
     this.lumi.frozen = true;
     const cam = this.cameras.main;
+    cam.resetFX(); // un fondu entrant encore en cours ferait ignorer celui-ci (et bloquerait la réapparition)
     cam.fadeOut(200, 30, 52, 64);
     cam.once('camerafadeoutcomplete', () => {
       if (this.ended) return; // niveau terminé pendant le fondu : on ne réapparaît pas
@@ -1002,6 +1026,7 @@ export default class LevelScene extends Phaser.Scene {
       this.lumi.resetAt(this.respawnPoint.x, this.respawnPoint.y, this.elapsed, { fullHearts: fullHearts || this.lumi.hearts <= 0 });
       this.lamelles.clear(true, true);
       this.tubes.clear(true, true);
+      this.boss?.onLumiRespawn?.(this.elapsed);
       cam.fadeIn(260, 30, 52, 64);
       this.lumi.frozen = false;
       this.respawning = false;
