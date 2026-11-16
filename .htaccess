@@ -1,0 +1,4 @@
+# Développement : le navigateur revalide chaque fichier, pour voir les modifications sans vider le cache.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache"
+</IfModule>

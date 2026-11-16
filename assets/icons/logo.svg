@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2117 496" width="2117" height="496">
+  <title>LabCollector</title>
+  
+  <g fill="none" stroke="#1b1b1b" stroke-width="29" stroke-linejoin="miter" stroke-linecap="butt">
+    <path d="M28 182 V435.5 H160"/>
+    <path d="M324.5 254 V450 M251.5 352 m-73 0 a73 83.5 0 1 0 146 0 a73 83.5 0 1 0 -146 0"/>
+    <path d="M409 182 V450 M482 352 m-73 0 a73 83.5 0 1 0 146 0 a73 83.5 0 1 0 -146 0"/>
+    <path d="M920.5 352 a83.5 83.5 0 1 0 167 0 a83.5 83.5 0 1 0 -167 0"/>
+    <path d="M1161 182 V450"/>
+    <path d="M1251 182 V450"/>
+    <path d="M1316 366 L1460 293 A83.5 83.5 0 1 0 1464 406"/>
+    <path d="M1697.1 296.1 A83.5 83.5 0 1 0 1697.1 407.9"/>
+    <path d="M1715 207 V385 Q1715 435.5 1762 435.5 M1672 278 H1762"/>
+    <path d="M1795.5 352 a83.5 83.5 0 1 0 167 0 a83.5 83.5 0 1 0 -167 0"/>
+    <path d="M2035 450 V268 M2035 345 C2040 285 2075 268 2108 270"/>
+  </g>
+  <!-- microscope qui remplace le C -->
+  <g>
+    <path d="M845 424 C705 432 631 400 628 326 C625 240 690 190 770 160" fill="none" stroke="#8CC63F" stroke-width="66"/>
+    <path d="M845 424 C705 432 631 400 628 326" fill="none" stroke="#9fd24a" stroke-opacity="0.45" stroke-width="22" transform="translate(-14 0)"/>
+    <rect x="599" y="434" width="286" height="59" rx="20" fill="#8CC63F"/>
+    <rect x="599" y="466" width="286" height="27" rx="14" fill="#7bb52a" fill-opacity="0.35"/>
+    <g transform="translate(822 159) rotate(-46)">
+      <rect x="-19" y="-152" width="38" height="52" rx="4" fill="#8CC63F"/>
+      <rect x="-40" y="-118" width="80" height="236" rx="18" fill="#8CC63F"/>
+      <path d="M0 -118 H22 a18 18 0 0 1 18 18 V100 a18 18 0 0 1 -18 18 H0 Z" fill="#A8D84E"/>
+      <rect x="-40" y="-118" width="80" height="26" rx="13" fill="#A8D84E" fill-opacity="0.55"/>
+    </g>
+  </g>
+</svg>

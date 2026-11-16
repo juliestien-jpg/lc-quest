@@ -1,0 +1,20 @@
+# Dépendances Node (le projet n'en a pas, mais au cas où)
+node_modules/
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes

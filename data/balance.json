@@ -1,0 +1,50 @@
+{
+  "tile": 64,
+  "gravity": 1800,
+  "lumi": {
+    "runSpeed": 300,
+    "accelGround": 2600,
+    "accelAir": 1700,
+    "decelGround": 3200,
+    "jumpVelocity": 870,
+    "jumpCutFactor": 0.45,
+    "coyoteMs": 100,
+    "jumpBufferMs": 130,
+    "maxFallSpeed": 900,
+    "glideFallSpeed": 90,
+    "glideDurationMs": 1200,
+    "body": { "width": 48, "height": 92 },
+    "hearts": 3,
+    "invulnMs": 1200,
+    "knockbackX": 260,
+    "knockbackY": 420,
+    "stompBounce": 620
+  },
+  "lamelle": { "max": 3, "speed": 720, "rechargeMs": 1500, "lifeMs": 900, "cooldownMs": 220 },
+  "zoom": { "transitionMs": 450 },
+  "enemies": {
+    "amorce": { "speed": 60 },
+    "bulle": { "amplitudeTiles": 1.5, "periodSec": 3 },
+    "plasmide": { "speed": 140, "stunMs": 3000 }
+  },
+  "platforms": {
+    "M": { "rangeTiles": 3, "periodSec": 4 },
+    "H": { "rangeTiles": 4, "periodSec": 5 }
+  },
+  "hotplate": { "coldMs": 2000, "warmMs": 800, "hotMs": 1200 },
+  "boss": {
+    "thermo": {
+      "hp": 6,
+      "openMs": 2600,
+      "telegraphMs": 700,
+      "tubeSpeed": 520,
+      "heatWarmMs": 1000,
+      "heatHotMs": 1600,
+      "phases": [
+        { "fromHp": 6, "tubes": 2, "pauseMs": 1400, "spawnBulle": false },
+        { "fromHp": 4, "tubes": 3, "pauseMs": 1100, "spawnBulle": true },
+        { "fromHp": 2, "tubes": 4, "pauseMs": 900, "spawnBulle": true }
+      ]
+    }
+  }
+}

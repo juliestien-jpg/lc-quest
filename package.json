@@ -1,0 +1,10 @@
+{
+  "name": "labcollector-quest",
+  "private": true,
+  "type": "module",
+  "description": "LabCollector Quest - jeu de plateforme web. Ce fichier ne sert qu'aux tests Node : aucune dépendance, aucun build.",
+  "scripts": {
+    "test": "node --test tests/",
+    "validate-levels": "node tools/validate-levels.mjs"
+  }
+}

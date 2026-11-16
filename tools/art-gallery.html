@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galerie d'art - LabCollector Quest</title>
+<style>
+  :root { --bg: #1e3440; --fg: #fffaf0; --card: #2a4654; --acc: #8CC63F; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.4 "Trebuchet MS", "Segoe UI", Arial, sans-serif; overflow-y: auto; }
+  header { position: sticky; top: 0; z-index: 5; background: #14262f; padding: 10px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border-bottom: 2px solid var(--acc); }
+  header h1 { font-size: 18px; margin: 0; }
+  header label, header button { font: inherit; color: var(--fg); background: var(--card); border: 1px solid #5b7a89; border-radius: 8px; padding: 8px 12px; min-height: 48px; box-sizing: border-box; cursor: pointer; }
+  #stat { margin-left: auto; font-size: 13px; opacity: .9; }
+  #errs { background: #7a1f1a; padding: 8px 16px; display: none; white-space: pre-wrap; font: 13px monospace; }
+  main { padding: 16px; }
+  h2 { margin: 28px 0 8px; font-size: 17px; border-bottom: 1px solid #5b7a89; padding-bottom: 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; font-size: 11px; color: #cfe0e6; }
+  figure canvas, figure img { display: block; margin: 0 auto 3px; max-width: 100%; }
+  .chk canvas, .chk img, .prev canvas { background-color: #fff; background-image: linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+  body.dark .chk canvas, body.dark .chk img { background: #243b46; }
+  body.light .chk canvas, body.light .chk img { background: #fffaf0; }
+  .prev { overflow-x: auto; border: 1px solid #5b7a89; border-radius: 8px; }
+  .prev canvas { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .prev.full canvas { width: auto; cursor: zoom-out; }
+  .big canvas { max-width: min(100%, 640px); height: auto; }
+  .nav a { color: var(--acc); margin-right: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Galerie d'art : LabCollector Quest</h1>
+  <label>Fond des cadres
+    <select id="bgsel" style="font:inherit;min-height:32px"><option value="checker">damier</option><option value="dark">sombre</option><option value="light">clair</option></select>
+  </label>
+  <button id="regen" type="button">Regenerer (temps)</button>
+  <span id="stat">chargement...</span>
+</header>
+<div id="errs"></div>
+<main id="out"></main>
+<div id="phaser" style="position:absolute;left:-9999px;top:0;width:16px;height:16px"></div>
+
+<script src="../vendor/phaser.min.js"></script>
+<script type="module">
+import { generateTextures, renderTerrain, renderBackground } from '../src/art/index.js';
+
+const errs = document.getElementById('errs');
+function showErr(m) { errs.style.display = 'block'; errs.textContent += m + '\n'; }
+window.addEventListener('error', (e) => showErr('Erreur : ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')\n' + ((e.error && e.error.stack) || '').split('\n').slice(0, 6).join('\n')));
+window.addEventListener('unhandledrejection', (e) => showErr('Promesse rejetee : ' + (e.reason && e.reason.stack || e.reason)));
+
+const ADDONS = ['eln', 'photobank', 'logger', 'lsm', 'scheduler', 'plants'];
+const SKIP = new Set(['__DEFAULT', '__MISSING', '__WHITE', '__NORMAL']);
+
+class GalleryScene extends Phaser.Scene {
+  preload() {
+    this.load.svg('logo', '../assets/icons/logo.svg', { width: 900, height: 211 });
+    this.load.svg('logo-gold', '../assets/icons/logo-gold.svg', { width: 900, height: 211 });
+    for (const id of ADDONS) this.load.svg('addon-' + id, '../assets/icons/addon-' + id + '.svg', { width: 256, height: 256 });
+    this.load.on('loaderror', (f) => showErr('Echec de chargement : ' + f.src));
+  }
+  create() {
+    window.__scene = this;
+    run(this);
+  }
+}
+
+new Phaser.Game({ type: Phaser.CANVAS, width: 16, height: 16, parent: 'phaser', banner: false, audio: { noAudio: true }, scene: GalleryScene });
+
+document.getElementById('bgsel').addEventListener('change', (e) => { document.body.className = e.target.value === 'checker' ? '' : e.target.value; });
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  Object.assign(n, attrs || {});
+  for (const k of kids) n.append(k);
+  return n;
+}
+
+function frameCanvas(tex, name, scale = 1) {
+  const f = tex.get(name);
+  const src = tex.getSourceImage();
+  const c = document.createElement('canvas');
+  c.width = f.cutWidth; c.height = f.cutHeight;
+  c.getContext('2d').drawImage(src, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+  if (scale !== 1) { c.style.width = c.width * scale + 'px'; }
+  return c;
+}
+
+function rowsFrom(spec) { return spec; }
+
+function testGrid() {
+  const W = 40, H = 12;
+  const g = Array.from({ length: H }, () => Array(W).fill('.'));
+  const set = (r, c0, c1, ch) => { for (let c = c0; c <= c1; c++) g[r][c] = ch; };
+  set(10, 0, W - 1, '#'); set(11, 0, W - 1, '#');
+  for (const r of [10, 11]) { set(r, 12, 14, '.'); set(r, 27, 29, '.'); }
+  set(8, 4, 8, '#'); set(9, 4, 8, '#'); set(7, 6, 7, '#');
+  for (let r = 5; r <= 9; r++) set(r, 20, 22, '#');
+  set(7, 10, 14, '='); set(6, 24, 28, '='); set(8, 31, 35, '=');
+  set(4, 15, 18, '#'); set(5, 15, 18, '#');
+  set(5, 36, 37, '#');
+  return g.map((r) => r.join(''));
+}
+
+function preview(scene, themeId, withSprites) {
+  const rows = testGrid();
+  const W = rows[0].length * 64, H = rows.length * 64;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const t0 = performance.now();
+  const layers = renderBackground(scene, themeId);
+  const tb = performance.now() - t0;
+  const t1 = performance.now();
+  const chunks = renderTerrain(scene, rows, themeId, 'gal-' + themeId);
+  const tt = performance.now() - t1;
+  // fond : un TileSprite par plan, ici sans defilement
+  layers.forEach((l) => {
+    const img = scene.textures.get(l.key).getSourceImage();
+    for (let ox = 0; ox < W; ox += 2048) x.drawImage(img, ox, l.y);
+  });
+  chunks.forEach((ch) => x.drawImage(scene.textures.get(ch.key).getSourceImage(), ch.x, ch.y));
+  if (withSprites) {
+    const spr = (key, frame, px, py, ox, oy) => {
+      const tex = scene.textures.get(key);
+      const f = tex.get(frame === undefined ? '__BASE' : frame);
+      x.drawImage(tex.getSourceImage(), f.cutX, f.cutY, f.cutWidth, f.cutHeight, px - f.cutWidth * ox, py - f.cutHeight * oy, f.cutWidth, f.cutHeight);
+    };
+    const T = 64;
+    spr('lumi', 'run-1', 6 * T + 32, 7 * T, 0.5, 1);
+    spr('lumi', 'idle-0', 2 * T, 10 * T, 0.5, 1);
+    spr('coin', 'coin-0', 5 * T + 32, 7 * T, 0.5, 0.5);
+    spr('coin', 'coin-3', 6 * T + 32, 6 * T + 10, 0.5, 0.5);
+    spr('sample', 'sample-1', 16 * T + 32, 3 * T + 20, 0.5, 0.5);
+    spr('zone', 'zone-0', 9 * T, 10 * T, 0.5, 1);
+    spr('checkpoint', 'on', 11 * T, 10 * T, 0.5, 1);
+    spr('spikes', undefined, 16 * T, 9 * T, 0, 0);
+    spr('spikes', undefined, 17 * T, 9 * T, 0, 0);
+    spr('hotplate', 'hot', 24 * T, 9 * T, 0, 0);
+    spr('hotplate', 'warm', 25 * T, 9 * T, 0, 0);
+    spr('hotplate', 'cold', 26 * T, 9 * T, 0, 0);
+    spr('fragile', undefined, 19 * T, 9 * T, 0, 0);
+    spr('band', undefined, 12 * T, 8 * T, 0, 0);
+    spr('amorce', 'walk-0', 33 * T, 10 * T, 0.5, 1);
+    spr('bacterie', 'walk-1', 35 * T, 10 * T, 0.5, 1);
+    spr('bulle', 'float-0', 10 * T, 5 * T, 0.5, 0.5);
+    spr('virus', 'float-1', 13 * T, 5 * T, 0.5, 0.5);
+    spr('plasmide', 'roll', 31 * T, 10 * T - 36, 0.5, 0.5);
+    spr('goal', undefined, 38 * T, 10 * T, 0.5, 1);
+    spr('heart', 'full', 8 * T, 3 * T, 0.5, 0.5);
+    spr('lamelle', undefined, 8 * T + 40, 6 * T, 0.5, 0.5);
+  }
+  return { canvas: c, tb, tt, chunks: chunks.length };
+}
+
+function run(scene) {
+  const out = document.getElementById('out');
+  out.textContent = '';
+  const stat = document.getElementById('stat');
+  const t0 = performance.now();
+  try { generateTextures(scene); } catch (e) { showErr('generateTextures : ' + (e.stack || e)); }
+  const dt = performance.now() - t0;
+  stat.textContent = 'generateTextures : ' + dt.toFixed(0) + ' ms';
+  document.getElementById('regen').onclick = () => { const a = performance.now(); generateTextures(scene); stat.textContent = 'generateTextures (2e passe) : ' + (performance.now() - a).toFixed(0) + ' ms'; };
+
+  const keys = scene.textures.getTextureKeys().filter((k) => !SKIP.has(k));
+  const nav = el('div', { className: 'nav' }, el('b', { textContent: 'Aller a : ' }));
+  const add = (id, label) => nav.append(el('a', { href: '#' + id, textContent: label }));
+  out.append(nav);
+
+  const qs = new URLSearchParams(location.search);
+  const only = qs.get('only') ? qs.get('only').split(',') : null; // ?only=lumi,coin&zoom=3
+  const zoom = +(qs.get('zoom') || 1);
+  // Apercus du terrain et des fonds
+  for (const [id, label] of only ? [] : [['w1', 'Terrain + fond : w1'], ['micro-w1', 'Terrain + fond : micro-w1']]) {
+    add('prev-' + id, id);
+    out.append(el('h2', { id: 'prev-' + id, textContent: label }));
+    try {
+      const p = preview(scene, id, true);
+      const box = el('div', { className: 'prev', title: 'Cliquer pour agrandir / reduire' }, p.canvas);
+      box.onclick = () => box.classList.toggle('full');
+      out.append(box);
+      out.append(el('div', { textContent: 'renderBackground : ' + p.tb.toFixed(0) + ' ms, renderTerrain : ' + p.tt.toFixed(0) + ' ms (' + p.chunks + ' morceaux)' }));
+      // plans de fond isoles
+      const row = el('div', { className: 'row' });
+      renderBackground(scene, id).forEach((l, i) => {
+        const img = scene.textures.get(l.key).getSourceImage();
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 360;
+        c.getContext('2d').drawImage(img, 0, 0, 2048, 720, 0, 0, 1024, 360);
+        c.style.maxWidth = '100%';
+        row.append(el('figure', { className: 'chk' }, c, document.createTextNode(l.key + '  facteur ' + l.scrollFactor)));
+      });
+      out.append(row);
+    } catch (e) { showErr('apercu ' + id + ' : ' + (e.stack || e)); }
+  }
+  // theme inconnu : repli
+  if (!only) try {
+    const r = renderTerrain(scene, ['..', '##'], 'w9-inconnu', 'gal-repli');
+    const b = renderBackground(scene, 'micro-w9');
+    out.append(el('div', { textContent: 'Repli theme inconnu : ' + r.length + ' morceau(x) terrain, ' + b.length + ' plans de fond (OK, sans plantage)' }));
+  } catch (e) { showErr('repli theme : ' + (e.stack || e)); }
+
+  // Toutes les textures
+  for (const key of keys) {
+    if (key.startsWith('gal-') || key.startsWith('bg-')) continue;
+    if (only && !only.includes(key)) continue;
+    add('t-' + key, key);
+    const tex = scene.textures.get(key);
+    const names = tex.getFrameNames();
+    out.append(el('h2', { id: 't-' + key, textContent: key + (names.length ? '  (' + names.length + ' frames)' : '') + '  ' + tex.getSourceImage().width + 'x' + tex.getSourceImage().height }));
+    const row = el('div', { className: 'row' });
+    if (names.length) {
+      for (const n of names) {
+        const c = frameCanvas(tex, n, zoom);
+        row.append(el('figure', { className: 'chk' }, c, document.createTextNode(key + ' / ' + n)));
+      }
+    } else {
+      const src = tex.getSourceImage();
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      c.getContext('2d').drawImage(src, 0, 0);
+      if (zoom !== 1) c.style.width = c.width * zoom + 'px';
+      row.append(el('figure', { className: 'chk' + (zoom === 1 ? ' big' : '') }, c, document.createTextNode(key + '  ' + c.width + 'x' + c.height)));
+    }
+    out.append(row);
+  }
+  stat.textContent += '  |  ' + keys.length + ' textures';
+}
+</script>
+</body>
+</html>
