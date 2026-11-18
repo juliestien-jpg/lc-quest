@@ -25,10 +25,71 @@ export function text(scene, x, y, value, opts = {}) {
   return t;
 }
 
-/** Carte papier (NineSlice sur ui-panel). */
+/**
+ * Image étirée en neuf parts (coins intacts). Phaser ne dessine les NineSlice qu'en WebGL : en rendu Canvas
+ * (src/core/hd.js), chaque taille est pré-dessinée une fois dans une texture. setSliceFrame(nom) change d'état.
+ */
+export function slice(scene, x, y, key, frame, width, height, left, right, top, bottom) {
+  if (scene.sys.renderer.type === Phaser.WEBGL) {
+    const ns = scene.add.nineslice(x, y, key, frame, width, height, left, right, top, bottom);
+    ns.setSliceFrame = (name) => {
+      if (ns.frame.name !== name) {
+        ns.setFrame(name);
+        ns.updateUVs(); // NineSlice : recalcul obligatoire après changement de frame
+      }
+      return ns;
+    };
+    return ns;
+  }
+  const flat = (name) => flatSlice(scene, key, name, width, height, left, right, top, bottom);
+  const img = scene.add.image(x, y, flat(frame));
+  img.sliceName = frame;
+  img.setSliceFrame = (name) => {
+    if (img.sliceName !== name) {
+      img.sliceName = name;
+      img.setTexture(flat(name));
+    }
+    return img;
+  };
+  return img;
+}
+
+/** Texture d'une image en neuf parts à la taille voulue (rendu Canvas), gardée pour les fois suivantes. */
+function flatSlice(scene, key, frameName, width, height, left, right, top, bottom) {
+  const w = Math.round(width);
+  const h = Math.round(height);
+  const id = `slice:${key}:${frameName ?? ''}:${w}x${h}`;
+  if (scene.textures.exists(id)) return id;
+  const frame = scene.textures.getFrame(key, frameName);
+  const s = frame.logicalScale || 1; // frame HD logicalisée (?hd forcé) : coordonnées source s fois plus grandes
+  const fw = frame.cutWidth * s;
+  const fh = frame.cutHeight * s;
+  const sx = [0, left * s, fw - right * s];
+  const sw = [left * s, fw - (left + right) * s, right * s];
+  const sy = [0, top * s, fh - bottom * s];
+  const sh = [top * s, fh - (top + bottom) * s, bottom * s];
+  const dx = [0, left, w - right];
+  const dw = [left, w - left - right, right];
+  const dy = [0, top, h - bottom];
+  const dh = [top, h - top - bottom, bottom];
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  for (let j = 0; j < 3; j++) {
+    for (let i = 0; i < 3; i++) {
+      if (sw[i] > 0 && sh[j] > 0 && dw[i] > 0 && dh[j] > 0) {
+        ctx.drawImage(frame.source.image, frame.cutX + sx[i], frame.cutY + sy[j], sw[i], sh[j], dx[i], dy[j], dw[i], dh[j]);
+      }
+    }
+  }
+  scene.textures.addCanvas(id, c);
+  return id;
+}
+
+/** Carte papier (neuf parts sur ui-panel). */
 export function panel(scene, x, y, width, height) {
-  const p = scene.add.nineslice(x, y, 'ui-panel', undefined, width, height, 32, 32, 32, 32);
-  return p;
+  return slice(scene, x, y, 'ui-panel', undefined, width, height, 32, 32, 32, 32);
 }
 
 /**
@@ -38,7 +99,7 @@ export function panel(scene, x, y, width, height) {
 export function button(scene, x, y, label, onClick, opts = {}) {
   const { width = 320, height = 88, icon = null, size = 30 } = opts;
   const c = scene.add.container(x, y);
-  const bg = scene.add.nineslice(0, 0, 'ui-button', 'idle', width, height, 36, 36, 30, 30);
+  const bg = slice(scene, 0, 0, 'ui-button', 'idle', width, height, 36, 36, 30, 30);
   c.add(bg);
   let iconImg = null;
   if (icon) {
@@ -54,11 +115,7 @@ export function button(scene, x, y, label, onClick, opts = {}) {
   c.focused = false;
 
   const refresh = () => {
-    const frame = c.pressing ? 'down' : c.focused ? 'hover' : 'idle';
-    if (bg.frame.name !== frame) {
-      bg.setFrame(frame);
-      bg.updateUVs(); // NineSlice : recalcul obligatoire après changement de frame
-    }
+    bg.setSliceFrame(c.pressing ? 'down' : c.focused ? 'hover' : 'idle');
     c.setScale(c.focused && c.enabled ? 1.04 : 1);
     c.setAlpha(c.enabled ? 1 : 0.5);
   };

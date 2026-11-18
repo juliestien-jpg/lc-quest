@@ -1,5 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT } from './config.js';
-import { RENDER_SCALE } from './core/hd.js';
+import { RENDER_SCALE, WEBGL } from './core/hd.js';
 import BootScene from './scenes/BootScene.js';
 import TitleScene from './scenes/TitleScene.js';
 import IntroScene from './scenes/IntroScene.js';
@@ -19,7 +19,8 @@ const debug = params.has('debug');
 const dev = debug || params.has('dev');
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  // Canvas imposé quand WebGL manque ou avec ?canvas (src/core/hd.js) ; sinon Phaser choisit (WebGL).
+  type: WEBGL ? Phaser.AUTO : Phaser.CANVAS,
   parent: 'game',
   backgroundColor: '#1e3440',
   scale: {
@@ -54,5 +55,5 @@ const game = new Phaser.Game({
 
 if (dev) {
   window.__lcq = game;
-  console.info(`[hd] échelle de rendu ${RENDER_SCALE}`);
+  console.info(`[hd] échelle de rendu ${RENDER_SCALE}, rendu ${WEBGL ? 'WebGL' : 'Canvas'}`);
 }

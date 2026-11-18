@@ -5,12 +5,33 @@
 // - Chaque scène zoome sa caméra de R (setupCamera) : on continue d'écrire en coordonnées logiques.
 // - Les textures HD sont dessinées R fois plus grandes, puis leurs frames sont « logicalisées » :
 //   elles échantillonnent toute la zone HD mais s'affichent à la taille logique.
+//
+// Sans WebGL (fréquent sous Linux quand Chrome bloque le pilote graphique), Phaser dessine en Canvas : ce rendu
+// découpe les images d'après la taille de leurs frames et ignore la logicalisation, qui affichait alors un coin
+// agrandi de chaque dessin. On reste donc en échelle 1. ?canvas force ce rendu pour le tester.
 import { GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 
+const params = new URLSearchParams(window.location.search);
+
+/** Même test que Phaser en mode AUTO (Device.Features.webGL) : c'est lui qui décide du rendu. */
+function detectWebGL() {
+  if (params.has('canvas') || !window.WebGLRenderingContext) return false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl') || document.createElement('canvas').getContext('experimental-webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext(); // libère le contexte de test
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+/** true : rendu WebGL ; false : rendu Canvas (voir plus haut). */
+export const WEBGL = detectWebGL();
+
 function computeScale() {
-  const params = new URLSearchParams(window.location.search);
   const forced = parseFloat(params.get('hd'));
-  if (Number.isFinite(forced)) return clamp(forced, 1, 2);
+  if (Number.isFinite(forced)) return clamp(forced, 1, 2); // réglage de test, y compris en Canvas
+  if (!WEBGL) return 1;
   const dpr = window.devicePixelRatio || 1;
   // Téléphones et tablettes : plafond à 1,5 (mémoire graphique et autonomie limitées), et calcul fait
   // pour l'écran en paysage même si la page s'ouvre en portrait (le jeu se joue en paysage).

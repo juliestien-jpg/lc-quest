@@ -16,7 +16,7 @@ python -m http.server 8000
 
 puis ouvrir http://localhost:8000/. Sur le poste de développement, l'Apache de LabCollector le sert aussi à http://localhost/labmate_paper/.
 
-Paramètres d'URL utiles : `?debug` affiche les zones de collision, `?dev` expose le jeu dans la console (`window.__lcq`).
+Paramètres d'URL utiles : `?debug` affiche les zones de collision, `?dev` expose le jeu dans la console (`window.__lcq`), `?canvas` force le rendu Canvas utilisé quand WebGL manque.
 
 ## Commandes
 

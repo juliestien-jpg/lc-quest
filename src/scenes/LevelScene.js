@@ -29,6 +29,17 @@ const DEPTH_GLOW = DEPTH.enemies + 6;
 // Thermo et Objectif ont leur propre classe ; les autres boss utilisent le moteur générique (D12).
 const BOSSES = { thermo: Thermo, objectif: Objectif, congelo: Boss, automate: Boss, sequenceur: Boss, plante: Boss, desordre: Boss };
 
+/** Position (coin haut gauche) d'une plateforme mobile à l'instant t (ms d'horloge des plateformes). */
+function bandTarget(b, t) {
+  if (b.axis === 'circle') {
+    // Centrifugeuse : la plateforme (centrée sur son point) tourne autour du moyeu.
+    const a = (t / b.period) * Math.PI * 2;
+    return { x: b.cx + Math.cos(a) * b.range - TILE, y: b.cy + Math.sin(a) * b.range - 16 };
+  }
+  const p = (1 - Math.cos((t / b.period) * Math.PI * 2)) / 2;
+  return { x: b.axis === 'x' ? b.startX + b.range * p : b.startX, y: b.axis === 'y' ? b.startY - b.range * p : b.startY };
+}
+
 export default class LevelScene extends Phaser.Scene {
   constructor() {
     super('Level');
@@ -65,6 +76,7 @@ export default class LevelScene extends Phaser.Scene {
     this.physics.world.setBoundsCollision(true, true, false, false);
 
     this.elapsed = 0;
+    this.bandClock = 0; // temps des plateformes mobiles : avance au pas de la physique (driveBands)
     this.ended = false;
     this.switching = false;
     this.respawning = false;
@@ -157,6 +169,14 @@ export default class LevelScene extends Phaser.Scene {
     cam.fadeIn(300, 30, 52, 64);
 
     this.applyLayer('normal');
+    // Plateformes mobiles pilotées à chaque pas de la physique, pas à chaque image : la physique fait
+    // 0 pas par image à 144 Hz mais 2 ou 3 quand l'image ralentit, et une vitesse prévue pour un seul pas
+    // faisait alors dépasser la cible, de plus en plus loin (ascenseurs affolés sur ordinateur).
+    // L'écouteur disparaît avec le monde physique à l'arrêt de la scène.
+    this.physics.world.on('worldstep', (delta) => {
+      this.bandClock += delta * 1000;
+      this.driveBands(delta * 1000);
+    });
     this.controls = new Controls(this);
     resetTouch();
     this.scene.stop('Hud');
@@ -952,9 +972,30 @@ export default class LevelScene extends Phaser.Scene {
       L.bands.forEach((b) => (b.body.enable = on));
       this.bgs[n].forEach((b) => b.sprites.forEach((s) => s.setVisible(on)));
     }
+    this.driveBands();
     this.lamelles.clear(true, true);
     this.vignette.setVisible(name === 'micro');
     sound.micro(name === 'micro');
+  }
+
+  /**
+   * Plateformes mobiles, appelé à chaque pas de la physique : celles de la couche affichée reçoivent la vitesse
+   * qui les amène pile sur leur trajectoire au pas suivant (la collision porte ainsi Lumi) ; celles de l'autre
+   * couche, sans corps actif, sont simplement replacées. On lit la position du corps : entre deux pas d'une
+   * même image, celle de l'image n'est pas encore à jour.
+   */
+  driveBands(stepMs = 1000 / this.physics.world.fps) {
+    for (const n of LAYERS) {
+      for (const b of this.L[n].bands) {
+        if (n === this.layer) {
+          const next = bandTarget(b, this.bandClock + stepMs);
+          b.body.setVelocity(((next.x - b.body.x) * 1000) / stepMs, ((next.y - b.body.y) * 1000) / stepMs);
+        } else {
+          const at = bandTarget(b, this.bandClock);
+          b.body.reset(at.x, at.y);
+        }
+      }
+    }
   }
 
   inZone() {
@@ -1163,33 +1204,8 @@ export default class LevelScene extends Phaser.Scene {
       this.setHotplates(t < hp.coldMs ? 'cold' : t < hp.coldMs + hp.warmMs ? 'warm' : 'hot');
     }
 
-    // Bandes d'électrophorèse
-    const dt = delta / 1000;
-    const stepMs = 1000 / (this.physics.world.fps || 60);
-    for (const n of LAYERS) {
-      const L = this.L[n];
-      for (const b of L.bands) {
-        // Vitesse calculée sur le pas fixe de la physique (et non sur la durée de l'image) :
-        // la bande atteint sa cible au pas suivant, sans vibrer à 120/144 Hz.
-        const target = (t) => {
-          if (b.axis === 'circle') {
-            // Centrifugeuse : la plateforme (centrée sur son point) tourne autour du moyeu.
-            const a = (t / b.period) * Math.PI * 2;
-            return { x: b.cx + Math.cos(a) * b.range - TILE, y: b.cy + Math.sin(a) * b.range - 16 };
-          }
-          const p = (1 - Math.cos((t / b.period) * Math.PI * 2)) / 2;
-          return { x: b.axis === 'x' ? b.startX + b.range * p : b.startX, y: b.axis === 'y' ? b.startY - b.range * p : b.startY };
-        };
-        if (n === this.layer && dt > 0) {
-          const next = target(now + stepMs);
-          b.body.setVelocity(((next.x - b.x) * 1000) / stepMs, ((next.y - b.y) * 1000) / stepMs);
-        } else {
-          const at = target(now);
-          b.body.reset(at.x, at.y);
-        }
-      }
-      if (n === this.layer) for (const e of L.enemies) e.update(now, delta);
-    }
+    // Ennemis de la couche affichée (les plateformes mobiles sont menées par driveBands).
+    for (const e of this.L[this.layer].enemies) e.update(now, delta);
     for (const n of LAYERS) this.L[n].enemies = this.L[n].enemies.filter((e) => e.alive || e.sprite.active);
 
     // Lamelles : durée de vie

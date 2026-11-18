@@ -28,7 +28,7 @@ export default class HudScene extends Phaser.Scene {
     const width = GAME_WIDTH;
     const st = this.level.hudState();
 
-    this.add.nineslice(150, 50, 'ui-panel', undefined, 280, 84, 32, 32, 32, 32).setAlpha(0.92);
+    panel(this, 150, 50, 280, 84).setAlpha(0.92);
     this.hearts = [];
     for (let i = 0; i < st.maxHearts; i++) this.hearts.push(this.add.image(46 + i * 46, 38, 'heart', 'full').setScale(0.8));
     this.ammo = [];

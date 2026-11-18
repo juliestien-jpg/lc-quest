@@ -346,6 +346,7 @@ Tuiles spéciales **communes**, créées au démarrage dans `src/art/tiles.js` (
 - Plafonds mémoire : terrain à 1,5× au plus (seul le niveau en cours reste en mémoire), fonds à 1,25× au plus, grain à 1×.
 - Pas de `TileSprite` pour les textures HD (il recopie la zone de la frame) : les fonds de niveau sont deux images côte à côte décalées pour la parallaxe.
 - Textes Phaser créés avec `resolution: R`.
+- Sans WebGL (Chrome sous Linux bloque souvent le pilote graphique), Phaser dessine en Canvas : ce rendu découpe les images d'après la taille de leurs frames et ignore la logicalisation. On force alors R = 1 et `Phaser.CANVAS` ; `?canvas` simule ce cas. Les NineSlice n'existant qu'en WebGL, les cartes et boutons passent par `slice()` (`src/ui/widgets.js`), qui pré-dessine chaque taille dans une texture en Canvas. Les teintes (`setTint`) sont ignorées en Canvas : clignotements des boss et voile du microscope plus discrets.
 
 ## D8 — Profondeurs d'affichage (`src/config.js`)
 

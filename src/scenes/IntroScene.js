@@ -53,8 +53,8 @@ export default class IntroScene extends Phaser.Scene {
   }
 
   finish() {
+    // goTo pose lui-même `leaving` : le poser ici bloquerait la transition (intro impossible à quitter).
     if (this.leaving) return;
-    this.leaving = true;
     setSave({ ...G.save, seenIntro: true });
     goTo(this, 'Map');
   }
