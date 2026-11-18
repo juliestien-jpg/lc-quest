@@ -45,6 +45,22 @@ export default class BootScene extends Phaser.Scene {
   }
 
   async boot() {
+    // Phaser ne retente pas une réponse d'erreur (503 de GitHub Pages juste après une publication, par
+    // exemple) : un fichier de la première vague qui manque est redemandé ici, avec nouvelles tentatives.
+    const firstWave = [
+      ['worlds', 'data/worlds.json'],
+      ['balance', 'data/balance.json'],
+      ['i18n-fr', 'data/i18n/fr.json'],
+      ['i18n-en', 'data/i18n/en.json'],
+    ];
+    await Promise.all(
+      firstWave
+        .filter(([key]) => !this.cache.json.exists(key))
+        .map(async ([key, url]) => {
+          const data = await fetchTyped(url, 'json');
+          if (data) this.cache.json.add(key, data);
+        }),
+    );
     G.worlds = this.cache.json.get('worlds');
     G.balance = this.cache.json.get('balance');
     if (!G.worlds || !G.balance) throw new Error('data/worlds.json ou data/balance.json introuvable');
@@ -69,10 +85,15 @@ export default class BootScene extends Phaser.Scene {
     levels.forEach((res, i) => {
       if (res) this.cache.json.add(`level-${levelIds[i]}`, res);
     });
-    const svgOk = await Promise.all(svgs.map((s) => fetchTyped(s.url, 'svg')));
-    // SVG rastérisés à la résolution de rendu, puis affichés à leur taille logique.
+    // SVG téléchargés une seule fois (avec nouvelles tentatives) puis confiés à Phaser par une adresse locale
+    // blob:, rastérisés à la résolution de rendu et affichés à leur taille logique.
+    const svgTexts = await Promise.all(svgs.map((s) => fetchTyped(s.url, 'svg')));
+    const blobUrls = [];
     svgs.forEach((s, i) => {
-      if (svgOk[i]) this.load.svg(s.key, s.url, { width: Math.round(s.size.width * RENDER_SCALE), height: Math.round(s.size.height * RENDER_SCALE) });
+      if (!svgTexts[i]) return;
+      const blobUrl = URL.createObjectURL(new Blob([svgTexts[i]], { type: 'image/svg+xml' }));
+      blobUrls.push(blobUrl);
+      this.load.svg(s.key, blobUrl, { width: Math.round(s.size.width * RENDER_SCALE), height: Math.round(s.size.height * RENDER_SCALE) });
     });
     if (this.load.list.size > 0) {
       await new Promise((resolve) => {
@@ -80,6 +101,7 @@ export default class BootScene extends Phaser.Scene {
         this.load.start();
       });
     }
+    blobUrls.forEach((u) => URL.revokeObjectURL(u));
     svgs.forEach((s) => {
       if (this.textures.exists(s.key)) logicalizeTexture(this.textures.get(s.key), RENDER_SCALE);
     });
@@ -117,17 +139,34 @@ export async function loadGoldLumi(scene) {
   }
 }
 
-/** Renvoie l'objet JSON (type 'json') ou true (type 'svg') si le fichier existe vraiment, sinon null. */
+const FETCH_TRIES = 3;
+const FETCH_RETRY_MS = 400; // attente avant la 2e tentative, doublée pour la 3e
+
+/**
+ * Renvoie l'objet JSON (type 'json') ou le texte du SVG (type 'svg') si le fichier existe vraiment, sinon null.
+ * Une erreur passagère (réseau, réponse 5xx ou 429, corps tronqué) est retentée ; un fichier absent (404,
+ * ou page HTML à la place du fichier) ne l'est pas.
+ */
 async function fetchTyped(url, type) {
-  try {
-    const res = await fetch(url, { cache: 'no-cache' });
+  for (let attempt = 1; attempt <= FETCH_TRIES; attempt++) {
+    if (attempt > 1) await new Promise((r) => setTimeout(r, FETCH_RETRY_MS * 2 ** (attempt - 2)));
+    let res;
+    try {
+      res = await fetch(url, { cache: 'no-cache' });
+    } catch {
+      continue; // réseau
+    }
+    if (res.status >= 500 || res.status === 429) continue;
     if (!res.ok) return null;
     const ct = res.headers.get('content-type') || '';
-    if (type === 'svg') return ct.includes('svg') ? true : null;
-    if (!ct.includes('json')) return null;
-    return await res.json();
-  } catch {
-    return null;
+    if (!ct.includes(type)) return null;
+    try {
+      return type === 'svg' ? await res.text() : await res.json();
+    } catch {
+      continue; // corps interrompu ou illisible
+    }
   }
+  console.warn('[boot] fichier indisponible après plusieurs essais :', url);
+  return null;
 }
 
