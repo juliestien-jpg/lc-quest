@@ -372,7 +372,9 @@ export default class LevelScene extends Phaser.Scene {
       hearts: this.physics.add.staticGroup(),
       groundEnemies: this.physics.add.group(),
       floatEnemies: this.physics.add.group({ allowGravity: false }),
-      bandGroup: this.physics.add.group({ allowGravity: false, immovable: true }),
+      // frictionX 1 : Arcade reporte alors sur Lumi posé dessus le déplacement horizontal de chaque pas
+      // (plateformes H, centrifugeuse). Un groupe physique remet la friction à 0 par défaut, et Lumi glissait.
+      bandGroup: this.physics.add.group({ allowGravity: false, immovable: true, frictionX: 1 }),
     };
     const grid = this.grids[name];
 
