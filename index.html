@@ -14,6 +14,11 @@
     #game { position: fixed; inset: 0; height: 100dvh; }
     #game canvas { display: block; }
     noscript { color: #fff; font: 18px sans-serif; display: block; padding: 24px; }
+    #boot-msg {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
+      color: #fffaf0; font: 20px "Trebuchet MS", "Segoe UI", Arial, sans-serif; text-align: center;
+    }
+    #boot-msg[hidden] { display: none; }
     /* Téléphone tenu en portrait : on invite à tourner l'écran (le jeu est en paysage). */
     #rotate {
       display: none; position: fixed; inset: 0; z-index: 10; background: #1e3440; color: #fffaf0;
@@ -32,8 +37,43 @@
     <div class="phone" aria-hidden="true"></div>
     <div>Tourne ton appareil<br><span style="font-weight: normal">Turn your device</span></div>
   </div>
+  <div id="boot-msg" role="status" hidden></div>
   <noscript>LabosSystem Quest a besoin de JavaScript. / LabosSystem Quest needs JavaScript.</noscript>
   <script src="vendor/phaser.min.js"></script>
-  <script type="module" src="src/main.js"></script>
+  <script>
+    // Juste après une publication, GitHub Pages répond parfois 503 à un fichier. Un seul module (ou Phaser) en
+    // échec empêche tout le jeu de démarrer, et l'échec reste mémorisé jusqu'au rechargement de la page : on
+    // recharge donc la page quelques fois, avec une attente croissante. Le compteur vit dans sessionStorage ;
+    // sans lui, pas de rechargement automatique (il pourrait boucler), seulement le message.
+    (function () {
+      var KEY = 'lcq.bootRetry';
+      var DELAYS = [1500, 3000, 6000, 12000];
+      var store = null;
+      try {
+        sessionStorage.setItem(KEY + '.probe', '1');
+        sessionStorage.removeItem(KEY + '.probe');
+        store = sessionStorage;
+      } catch (e) { /* stockage indisponible */ }
+      var tries = store ? parseInt(store.getItem(KEY) || '0', 10) || 0 : DELAYS.length;
+      var msg = document.getElementById('boot-msg');
+      import('./src/main.js').then(
+        function () {
+          if (store) store.removeItem(KEY);
+        },
+        function (err) {
+          console.error('[chargement] le jeu ne démarre pas', err);
+          msg.hidden = false;
+          if (tries < DELAYS.length) {
+            msg.textContent = 'Chargement… / Loading…';
+            store.setItem(KEY, String(tries + 1));
+            setTimeout(function () { location.reload(); }, DELAYS[tries]);
+          } else {
+            if (store) store.removeItem(KEY);
+            msg.innerHTML = 'Le jeu n’a pas pu se charger. Recharge la page.<br>The game could not load. Please reload the page.';
+          }
+        }
+      );
+    })();
+  </script>
 </body>
 </html>
