@@ -58,7 +58,7 @@ npm run validate-levels
 
 © 2026 juliestien-jpg, tous droits réservés. On peut jouer au jeu en ligne et lire son code sur GitHub ; toute copie, modification, redistribution ou reprise du jeu, de son concept ou de son code source est interdite sans accord écrit. Conditions complètes, en français et en anglais : [LICENSE](LICENSE).
 
-Phaser est distribué sous licence MIT : voir [vendor/LICENSE-phaser.md](vendor/LICENSE-phaser.md). LabosSystem, son logo et les noms des add-ons appartiennent à AgileLabo.
+Phaser est distribué sous licence MIT : voir [vendor/LICENSE-phaser.md](vendor/LICENSE-phaser.md).
 
 ---
 
@@ -72,4 +72,4 @@ LabosSystem Quest is a paper-cutout style web platformer built with Phaser 3. Lu
 - **Controls:** arrows or Q/D to run, Space/↑/Z to jump (hold to glide), X/J to throw a slide, C/K to zoom inside an observation zone. Touch buttons appear on touch screens.
 - **Content:** 7 worlds, 21 levels, 7 boss arenas and 7 bonus levels; Golden Lumi unlocks at 100% completion.
 - **Mobile:** the first tap on the title screen switches to fullscreen landscape; the four-corner button toggles it. In Chrome Android, "Add to Home screen" installs the game in fullscreen mode. Safari/iOS are not supported.
-- **License:** Phaser is MIT-licensed, see `vendor/LICENSE-phaser.md`. LabosSystem, its logo and add-on names belong to AgileLabo.
+- **License:** Phaser is MIT-licensed, see `vendor/LICENSE-phaser.md`.

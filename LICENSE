@@ -43,14 +43,10 @@ partie, par quelque moyen que ce soit :
 Aucune licence ni aucun droit n'est accordé implicitement : tout ce qui n'est
 pas expressément permis à l'article 2 est interdit.
 
-4. Éléments qui appartiennent à d'autres titulaires
+4. Élément d'un autre titulaire
 
-  - Phaser (fichier vendor/phaser.min.js) est distribué sous licence MIT par
-    ses auteurs : voir vendor/LICENSE-phaser.md. Cette licence ne s'y
-    applique pas.
-  - LabosSystem, son logo et les noms de ses add-ons (ELN, Photobank, Data
-    Logger, LSM, Scheduler, Plants Manager) sont la propriété d'AgileLabo.
-    Cette licence ne donne aucun droit sur ces marques.
+Phaser (fichier vendor/phaser.min.js) est distribué sous licence MIT par ses
+auteurs : voir vendor/LICENSE-phaser.md. Cette licence ne s'y applique pas.
 
 5. Absence de garantie
 
@@ -102,14 +98,10 @@ in part, by any means:
 No license or right is granted by implication: anything not expressly allowed
 in section 2 is prohibited.
 
-4. Third-party elements
+4. Third-party element
 
-  - Phaser (file vendor/phaser.min.js) is distributed under the MIT license by
-    its authors: see vendor/LICENSE-phaser.md. This license does not apply to
-    it.
-  - LabosSystem, its logo and the names of its add-ons (ELN, Photobank, Data
-    Logger, LSM, Scheduler, Plants Manager) are the property of AgileLabo.
-    This license grants no rights to these trademarks.
+Phaser (file vendor/phaser.min.js) is distributed under the MIT license by its
+authors: see vendor/LICENSE-phaser.md. This license does not apply to it.
 
 5. No warranty
 
