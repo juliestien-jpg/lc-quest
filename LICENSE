@@ -1,0 +1,122 @@
+LabosSystem Quest
+Copyright (c) 2026 juliestien-jpg. Tous droits réservés. All rights reserved.
+
+English version below. En cas de divergence, la version française prévaut.
+
+==============================================================================
+FRANÇAIS
+==============================================================================
+
+1. Objet
+
+Cette licence couvre l'ensemble de LabosSystem Quest, désigné ci-après « le
+Jeu » : le code source, les dessins et graphismes produits par ce code, la
+musique et les bruitages synthétisés, les niveaux, les textes, les personnages
+(dont Lumi et le Grand Désordre), l'univers, le concept de jeu et sa
+documentation, quelle que soit leur forme.
+
+2. Ce qui est permis
+
+Vous pouvez jouer au Jeu gratuitement, à titre personnel et non commercial, à
+l'adresse où il est publié par son auteur :
+https://juliestien-jpg.github.io/lc-quest/
+
+Vous pouvez consulter le code source sur GitHub. Les conditions d'utilisation
+de GitHub autorisent l'affichage d'un dépôt public et sa copie (« fork ») sur
+GitHub seulement ; elles ne donnent aucun autre droit sur le Jeu.
+
+3. Ce qui est interdit
+
+Sauf accord écrit préalable de juliestien-jpg, il est interdit, en tout ou en
+partie, par quelque moyen que ce soit :
+  a) de copier, reproduire, télécharger pour redistribuer ou héberger le Jeu
+     ou son code source ailleurs ;
+  b) de modifier, adapter, traduire ou corriger le Jeu, ou d'en créer une
+     œuvre dérivée ;
+  c) de reprendre le concept, les personnages, l'univers, les niveaux ou les
+     mécaniques du Jeu dans une autre œuvre ;
+  d) de diffuser, publier, vendre, louer, céder ou concéder le Jeu, son code
+     ou ses éléments, gratuitement ou contre paiement ;
+  e) de réutiliser tout ou partie du code source dans un autre logiciel ;
+  f) de supprimer ou modifier cette licence ou les mentions de droits.
+
+Aucune licence ni aucun droit n'est accordé implicitement : tout ce qui n'est
+pas expressément permis à l'article 2 est interdit.
+
+4. Éléments qui appartiennent à d'autres titulaires
+
+  - Phaser (fichier vendor/phaser.min.js) est distribué sous licence MIT par
+    ses auteurs : voir vendor/LICENSE-phaser.md. Cette licence ne s'y
+    applique pas.
+  - LabosSystem, son logo et les noms de ses add-ons (ELN, Photobank, Data
+    Logger, LSM, Scheduler, Plants Manager) sont la propriété d'AgileLabo.
+    Cette licence ne donne aucun droit sur ces marques.
+
+5. Absence de garantie
+
+Le Jeu est fourni « tel quel », sans garantie d'aucune sorte. Son auteur ne
+peut être tenu responsable d'aucun dommage lié à son utilisation.
+
+6. Contact
+
+Pour toute demande d'autorisation, contacter juliestien-jpg sur GitHub :
+https://github.com/juliestien-jpg
+
+==============================================================================
+ENGLISH
+==============================================================================
+
+1. Scope
+
+This license covers all of LabosSystem Quest, hereafter "the Game": the
+source code, the drawings and graphics produced by that code, the synthesized
+music and sound effects, the levels, the texts, the characters (including Lumi
+and the Great Mess), the setting, the game concept and its documentation, in
+any form.
+
+2. What is allowed
+
+You may play the Game free of charge, for personal and non-commercial use, at
+the address where its author publishes it:
+https://juliestien-jpg.github.io/lc-quest/
+
+You may view the source code on GitHub. GitHub's Terms of Service allow a
+public repository to be viewed and forked on GitHub only; they grant no other
+rights to the Game.
+
+3. What is prohibited
+
+Without the prior written consent of juliestien-jpg, you may not, in whole or
+in part, by any means:
+  a) copy, reproduce, download for redistribution, or host the Game or its
+     source code elsewhere;
+  b) modify, adapt, translate or patch the Game, or create a derivative work
+     from it;
+  c) reuse the concept, characters, setting, levels or mechanics of the Game
+     in another work;
+  d) distribute, publish, sell, rent, assign or license the Game, its code or
+     its elements, free of charge or for a fee;
+  e) reuse any part of the source code in other software;
+  f) remove or alter this license or any rights notice.
+
+No license or right is granted by implication: anything not expressly allowed
+in section 2 is prohibited.
+
+4. Third-party elements
+
+  - Phaser (file vendor/phaser.min.js) is distributed under the MIT license by
+    its authors: see vendor/LICENSE-phaser.md. This license does not apply to
+    it.
+  - LabosSystem, its logo and the names of its add-ons (ELN, Photobank, Data
+    Logger, LSM, Scheduler, Plants Manager) are the property of AgileLabo.
+    This license grants no rights to these trademarks.
+
+5. No warranty
+
+The Game is provided "as is", without warranty of any kind. Its author shall
+not be liable for any damage arising from its use.
+
+6. Contact
+
+For any permission request, contact juliestien-jpg on GitHub:
+https://github.com/juliestien-jpg

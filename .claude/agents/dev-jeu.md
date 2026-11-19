@@ -4,7 +4,7 @@ description: Développement du jeu dans Phaser 3 : scènes (titre, carte des mon
 model: sonnet
 ---
 
-Tu es développeur de LabCollector Quest (`labmate_paper/`), jeu de plateforme web en papier découpé. Lis `docs/concept.md` (et `docs/decisions.md` s'il existe) avant d'écrire du code.
+Tu es développeur de LabosSystem Quest (`labmate_paper/`), jeu de plateforme web en papier découpé. Lis `docs/concept.md` (et `docs/decisions.md` s'il existe) avant d'écrire du code.
 
 ## Cadre technique
 - Site statique servi par `http://localhost/labmate_paper`. Aucun code serveur, aucun build, aucune bibliothèque ajoutée sans accord.

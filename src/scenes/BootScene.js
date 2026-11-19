@@ -16,7 +16,7 @@ export default class BootScene extends Phaser.Scene {
     const height = GAME_HEIGHT;
     const bar = this.add.rectangle(width / 2 - 200, height / 2, 4, 16, 0x8cc63f).setOrigin(0, 0.5);
     this.add.rectangle(width / 2, height / 2, 404, 20).setStrokeStyle(2, 0xffffff, 0.8);
-    this.add.text(width / 2, height / 2 - 40, 'LabCollector Quest', { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', resolution: TEXT_RESOLUTION }).setOrigin(0.5);
+    this.add.text(width / 2, height / 2 - 40, 'LabosSystem Quest', { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', resolution: TEXT_RESOLUTION }).setOrigin(0.5);
     this.load.on('progress', (p) => (bar.width = 4 + 396 * p));
     this.load.on('loaderror', (file) => console.warn('[boot] fichier introuvable :', file.src));
 

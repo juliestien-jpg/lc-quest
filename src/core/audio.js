@@ -1,4 +1,4 @@
-// LabCollector Quest - audio (contrat D5).
+// LabosSystem Quest - audio (contrat D5).
 // Tout est synthétisé avec Web Audio : aucun fichier audio, aucune bibliothèque.
 // Le module ne garde que de l'état en mémoire ; le jeu appelle setMuted/setVolumes
 // au démarrage avec les réglages sauvegardés. Aucune logique de jeu ici.

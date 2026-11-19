@@ -1,4 +1,4 @@
-# LabCollector Quest — décisions techniques
+# LabosSystem Quest — décisions techniques
 
 > Contrats partagés par toute l'équipe. Référence produit : `docs/concept.md`. Un contrat ne change qu'avec l'accord du responsable du projet, et la modification est consignée ici.
 
@@ -147,11 +147,11 @@ Origine indiquée = point d'ancrage utilisé par le code (`0.5,1` = milieu du ba
 | `desordre` | — | 256×256 | 0.5,0.5 | portrait du Grand Désordre (feuilles, post-it, tableurs ; comique) |
 | `badge-<id>` | — | 160×160 | 0.5,0.5 | médaillon papier avec l'icône d'add-on (`eln`, `photobank`, `logger`, `lsm`, `scheduler`, `plants`) |
 | `badge-unknown` | — | 160×160 | 0.5,0.5 | médaillon vide (non trouvé) |
-| `grail` | — | 400×240 | 0.5,0.5 | logo LabCollector doré sur socle |
+| `grail` | — | 400×240 | 0.5,0.5 | logo LabosSystem doré sur socle |
 | `vignette-micro` | — | 1280×720 | 0,0 | cache circulaire d'oculaire pour la vue microscope (centre transparent) |
 | `grain` | — | 256×256 | 0,0 | grain de papier répétable, à superposer en faible opacité |
 
-SVG à fournir dans `assets/icons/` : `logo.svg`, `logo-gold.svg` (logo LabCollector redessiné, viewBox de rapport 2117:496), `addon-eln.svg`, `addon-photobank.svg`, `addon-logger.svg`, `addon-lsm.svg`, `addon-scheduler.svg`, `addon-plants.svg` (glyphes de la police LabCollector, viewBox carré). Boot les charge sous les clés `logo`, `logo-gold`, `addon-<id>`.
+SVG à fournir dans `assets/icons/` : `logo.svg`, `logo-gold.svg` (logo LabosSystem, viewBox de rapport 2117:496), `addon-eln.svg`, `addon-photobank.svg`, `addon-logger.svg`, `addon-lsm.svg`, `addon-scheduler.svg`, `addon-plants.svg` (pictogrammes originaux, viewBox carré). Boot les charge sous les clés `logo`, `logo-gold`, `addon-<id>`.
 
 ## D5 — Contrat audio (`src/core/audio.js`)
 
@@ -221,7 +221,7 @@ export function applyBossResult(save, worldId, worlds)     // boss vaincu → bo
 
 ## D9 — Serveur de développement (16/11/2026)
 
-- L'Apache LabCollector répond **200 avec une page HTML** pour un fichier absent. La scène Boot vérifie donc le type de contenu de chaque fichier facultatif (niveaux, SVG) avant de le charger ; un fichier manquant est simplement ignoré.
+- L'Apache local de développement répond **200 avec une page HTML** pour un fichier absent. La scène Boot vérifie donc le type de contenu de chaque fichier facultatif (niveaux, SVG) avant de le charger ; un fichier manquant est simplement ignoré.
 - `.htaccess` envoie `Cache-Control: no-cache` : un simple rechargement montre la dernière version des fichiers.
 - Paramètres d'URL : `?debug` affiche les zones de collision, `?dev` expose le jeu dans la console (`window.__lcq`).
 - Le Thermocycleur fou est géré par la scène Level (type `boss`), pas par une scène séparée.
@@ -333,7 +333,7 @@ Tuiles spéciales **communes**, créées au démarrage dans `src/art/tiles.js` (
 
 ### Fin du jeu et récompenses
 
-- Vaincre le Grand Désordre donne le **Graal** (logo LabCollector doré, `applyBossResult` le gère déjà), puis une scène de fin : planches `story-end` (960×440, frames `1` `2` `3` : le Grand Désordre vaincu et ses papiers classés ; Lumi brandit le logo doré ; l'institut en ordre, chaque add-on à sa place), textes FR/EN, générique, retour à la carte.
+- Vaincre le Grand Désordre donne le **Graal** (logo LabosSystem doré, `applyBossResult` le gère déjà), puis une scène de fin : planches `story-end` (960×440, frames `1` `2` `3` : le Grand Désordre vaincu et ses papiers classés ; Lumi brandit le logo doré ; l'institut en ordre, chaque add-on à sa place), textes FR/EN, générique, retour à la carte.
 - **Lumi doré** : texture `lumi-gold` (mêmes frames que `lumi`), débloquée à 100 % de complétion ; le choix du skin est un réglage (pas dans la sauvegarde), proposé dans la Collection.
 - Niveaux bonus `w2-bonus` … `w7-bonus` : même contrat que `w1-bonus`.
 

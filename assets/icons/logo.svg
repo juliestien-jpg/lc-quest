@@ -1,21 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2117 496" width="2117" height="496">
-  <title>LabCollector</title>
-  
-  <g fill="none" stroke="#1b1b1b" stroke-width="29" stroke-linejoin="miter" stroke-linecap="butt">
-    <path d="M28 182 V435.5 H160"/>
-    <path d="M324.5 254 V450 M251.5 352 m-73 0 a73 83.5 0 1 0 146 0 a73 83.5 0 1 0 -146 0"/>
-    <path d="M409 182 V450 M482 352 m-73 0 a73 83.5 0 1 0 146 0 a73 83.5 0 1 0 -146 0"/>
-    <path d="M920.5 352 a83.5 83.5 0 1 0 167 0 a83.5 83.5 0 1 0 -167 0"/>
-    <path d="M1161 182 V450"/>
-    <path d="M1251 182 V450"/>
-    <path d="M1316 366 L1460 293 A83.5 83.5 0 1 0 1464 406"/>
-    <path d="M1697.1 296.1 A83.5 83.5 0 1 0 1697.1 407.9"/>
-    <path d="M1715 207 V385 Q1715 435.5 1762 435.5 M1672 278 H1762"/>
-    <path d="M1795.5 352 a83.5 83.5 0 1 0 167 0 a83.5 83.5 0 1 0 -167 0"/>
-    <path d="M2035 450 V268 M2035 345 C2040 285 2075 268 2108 270"/>
-  </g>
-  <!-- microscope qui remplace le C -->
-  <g>
+  <title>LabosSystem</title>
+  <g transform="translate(15 89.86) scale(0.68) translate(-599 -25)">
     <path d="M845 424 C705 432 631 400 628 326 C625 240 690 190 770 160" fill="none" stroke="#8CC63F" stroke-width="66"/>
     <path d="M845 424 C705 432 631 400 628 326" fill="none" stroke="#9fd24a" stroke-opacity="0.45" stroke-width="22" transform="translate(-14 0)"/>
     <rect x="599" y="434" width="286" height="59" rx="20" fill="#8CC63F"/>
@@ -25,6 +10,12 @@
       <rect x="-40" y="-118" width="80" height="236" rx="18" fill="#8CC63F"/>
       <path d="M0 -118 H22 a18 18 0 0 1 18 18 V100 a18 18 0 0 1 -18 18 H0 Z" fill="#A8D84E"/>
       <rect x="-40" y="-118" width="80" height="26" rx="13" fill="#A8D84E" fill-opacity="0.55"/>
+    </g>
+  </g>
+  <g transform="translate(325.22 116.37) scale(0.79)" fill="none" stroke-width="28" stroke-linejoin="round" stroke-linecap="butt">
+    <path stroke="#1b1b1b" d="M14 0 V265 H139 M319 80 V279 M171 180 a74 85 0 1 0 148 0 a74 85 0 1 0 -148 0 M377 0 V279 M377 180 a74 85 0 1 0 148 0 a74 85 0 1 0 -148 0 M583 180 a85 85 0 1 0 170 0 a85 85 0 1 0 -170 0 M936 130 C926 108 906 95 876 95 C838 95 814 115 814 137 C814 192 940 168 940 222 C940 250 912 265 876 265 C844 265 820 251 810 228"/>
+    <g transform="translate(985 0)">
+      <path stroke="#8CC63F" d="M174 50 C160 18 131 0 96 0 C46 0 16 28 16 68 C16 150 178 118 178 200 C178 242 144 265 96 265 C52 265 24 245 12 213 M237 80 V190 C237 240 267 265 311 265 C355 265 385 240 385 190 M385 80 V270 C385 315 357 335 311 335 C277 335 252 322 239 300 M568 130 C558 108 538 95 508 95 C470 95 446 115 446 137 C446 192 572 168 572 222 C572 250 544 265 508 265 C476 265 452 251 442 228 M671 30 V222 Q671 265 719 265 M631 108 H726 M784 194 L931 122 A85 85 0 1 0 934 235 M1012 80 V279 M1012 160 C1012 115 1037 95 1074 95 C1112 95 1137 115 1137 160 V279 M1137 160 C1137 115 1162 95 1200 95 C1237 95 1262 115 1262 160 V279"/>
     </g>
   </g>
 </svg>

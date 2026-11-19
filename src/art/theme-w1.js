@@ -72,7 +72,7 @@ function paintCell(c, col, row, nb) {
     c.fillStyle = P.white;
     c.fillRect(24, 28, 16, 4);
   }
-  // pastilles vertes (clin d'œil LabCollector)
+  // pastilles vertes (clin d'œil LabosSystem)
   if (nb.depth >= 1 && hash2(col, row, 21) > 0.9) {
     c.fillStyle = P.green;
     c.beginPath();

@@ -1,7 +1,7 @@
 {
-  "name": "LabCollector Quest",
+  "name": "LabosSystem Quest",
   "short_name": "LC Quest",
-  "description": "Lumi et le Grand Désordre : un jeu de plateforme autour de LabCollector.",
+  "description": "Lumi et le Grand Désordre : un jeu de plateforme autour de LabosSystem.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

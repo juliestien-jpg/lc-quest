@@ -1,4 +1,4 @@
-// Lumi : le microscope vert du logo LabCollector, avec des yeux sur le bras.
+// Lumi : le microscope vert du logo LabosSystem, avec des yeux sur le bras.
 import { G1, G2, GD, GDD, INK, GOLD, cutGroup, rrect, circle, ellipse, lin, star, atlas } from './util.js';
 
 // Géométrie en « coordonnées de conception » : boîte 100 x 130, bas du socle (pieds compris) à y = 130.

@@ -23,7 +23,7 @@ export default class TitleScene extends Phaser.Scene {
       const logo = this.add.image(width / 2, 150, 'logo').setScale(0.82);
       this.tweens.add({ targets: logo, y: 158, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     } else {
-      text(this, width / 2, 150, 'LabCollector', { size: 96, color: COLORS.paper, stroke: COLORS.ink });
+      text(this, width / 2, 150, 'LabosSystem', { size: 96, color: COLORS.paper, stroke: COLORS.ink });
     }
     this.subtitle = text(this, width / 2, 268, '', { size: 34, color: COLORS.paper, stroke: COLORS.ink });
 

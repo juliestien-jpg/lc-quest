@@ -1,6 +1,6 @@
-# LabCollector Quest
+# LabosSystem Quest
 
-Jeu de plateforme web en « papier découpé ». Lumi, le microscope vert de LabCollector, traverse des laboratoires pour reprendre au Grand Désordre les add-ons qu'il a dispersés, puis récupérer le logo LabCollector doré.
+Jeu de plateforme web en « papier découpé ». Lumi, le microscope vert de LabosSystem, traverse des laboratoires pour reprendre au Grand Désordre les add-ons qu'il a dispersés, puis récupérer le logo LabosSystem doré.
 
 **Jouer en ligne : https://juliestien-jpg.github.io/lc-quest/**
 
@@ -14,7 +14,7 @@ Le jeu doit être servi en HTTP (les modules ES ne se chargent pas en ouvrant `i
 python -m http.server 8000
 ```
 
-puis ouvrir http://localhost:8000/. Sur le poste de développement, l'Apache de LabCollector le sert aussi à http://localhost/labmate_paper/.
+puis ouvrir http://localhost:8000/. Sur le poste de développement, l'Apache local le sert aussi à http://localhost/labmate_paper/.
 
 Paramètres d'URL utiles : `?debug` affiche les zones de collision, `?dev` expose le jeu dans la console (`window.__lcq`), `?canvas` force le rendu Canvas utilisé quand WebGL manque.
 
@@ -41,7 +41,7 @@ npm run validate-levels
 
 ## Contenu
 
-7 mondes (biologie moléculaire, imagerie, biobanque −80 °C, labo d'analyses, plateforme d'instruments, serre & aquariums, QG du Grand Désordre), 21 niveaux, 7 arènes de boss et 7 niveaux bonus. Chaque boss garde l'icône d'un add-on LabCollector (ELN, Photobank, Data Logger, LSM, Scheduler, Plants Manager) ; le dernier garde le logo LabCollector doré. À 100 % de complétion, Lumi doré se débloque dans la Collection.
+7 mondes (biologie moléculaire, imagerie, biobanque −80 °C, labo d'analyses, plateforme d'instruments, serre & aquariums, QG du Grand Désordre), 21 niveaux, 7 arènes de boss et 7 niveaux bonus. Chaque boss garde l'icône d'un add-on LabosSystem (ELN, Photobank, Data Logger, LSM, Scheduler, Plants Manager) ; le dernier garde le logo LabosSystem doré. À 100 % de complétion, Lumi doré se débloque dans la Collection.
 
 ## Sur téléphone ou tablette
 
@@ -56,13 +56,15 @@ npm run validate-levels
 
 ## Licences
 
-Phaser est distribué sous licence MIT : voir [vendor/LICENSE-phaser.md](vendor/LICENSE-phaser.md). LabCollector, son logo et les noms des add-ons appartiennent à AgileBio.
+© 2026 juliestien-jpg, tous droits réservés. On peut jouer au jeu en ligne et lire son code sur GitHub ; toute copie, modification, redistribution ou reprise du jeu, de son concept ou de son code source est interdite sans accord écrit. Conditions complètes, en français et en anglais : [LICENSE](LICENSE).
+
+Phaser est distribué sous licence MIT : voir [vendor/LICENSE-phaser.md](vendor/LICENSE-phaser.md). LabosSystem, son logo et les noms des add-ons appartiennent à AgileLabo.
 
 ---
 
 ## English summary
 
-LabCollector Quest is a paper-cutout style web platformer built with Phaser 3. Lumi, LabCollector's green microscope, travels through lab worlds to recover the add-ons scattered by the Great Mess. All graphics and sounds are generated in code; there is no build step and no server code.
+LabosSystem Quest is a paper-cutout style web platformer built with Phaser 3. Lumi, LabosSystem's green microscope, travels through lab worlds to recover the add-ons scattered by the Great Mess. All graphics and sounds are generated in code; there is no build step and no server code.
 
 - **Play online:** https://juliestien-jpg.github.io/lc-quest/
 - **Play locally:** serve the folder over HTTP (for example `python -m http.server 8000`) and open http://localhost:8000/. Opening `index.html` directly from disk does not work.
@@ -70,4 +72,4 @@ LabCollector Quest is a paper-cutout style web platformer built with Phaser 3. L
 - **Controls:** arrows or Q/D to run, Space/↑/Z to jump (hold to glide), X/J to throw a slide, C/K to zoom inside an observation zone. Touch buttons appear on touch screens.
 - **Content:** 7 worlds, 21 levels, 7 boss arenas and 7 bonus levels; Golden Lumi unlocks at 100% completion.
 - **Mobile:** the first tap on the title screen switches to fullscreen landscape; the four-corner button toggles it. In Chrome Android, "Add to Home screen" installs the game in fullscreen mode. Safari/iOS are not supported.
-- **License:** Phaser is MIT-licensed, see `vendor/LICENSE-phaser.md`. LabCollector, its logo and add-on names belong to AgileBio.
+- **License:** Phaser is MIT-licensed, see `vendor/LICENSE-phaser.md`. LabosSystem, its logo and add-on names belong to AgileLabo.

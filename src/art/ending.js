@@ -97,7 +97,7 @@ function frame1(c, scene) {
   for (let i = 0; i < 10; i++) sparkle(c, 560 + r() * 330, 14 + r() * 18, 3 + r() * 3, ['#ffd23a', '#f28fad', '#8CC63F'][i % 3]);
 }
 
-// ---------- Planche 2 : Lumi brandit le logo LabCollector doré ----------
+// ---------- Planche 2 : Lumi brandit le logo LabosSystem doré ----------
 function frame2(c, scene) {
   c.fillStyle = lin(c, 0, 0, 0, 440, [[0, '#ffe08a'], [0.55, '#ffeab8'], [1, '#f6c860']]);
   c.fillRect(0, 0, 960, 440);
@@ -137,7 +137,7 @@ function frame2(c, scene) {
   if (logo) c.drawImage(logo, px - 160, py - 36, 320, 75);
   else {
     c.fillStyle = GOLD; c.font = 'bold 46px "Trebuchet MS", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('LabCollector', px, py);
+    c.fillText('LabosSystem', px, py);
   }
   for (const [x, y, s] of [[px - 196, py - 52, 13], [px + 196, py - 58, 11], [px + 214, py + 20, 8], [px - 218, py + 24, 8]]) sparkle(c, x, y, s);
   // bras en bandes de papier et petites mains, qui tiennent la plaque

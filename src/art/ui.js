@@ -738,7 +738,7 @@ function grailDraw(c, scene) {
     c.font = 'bold 44px "Trebuchet MS", Arial, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('LabCollector', 0, -8);
+    c.fillText('LabosSystem', 0, -8);
   }
   for (const [x, y] of [[-150, -62], [150, -70], [172, 20]]) {
     c.beginPath();

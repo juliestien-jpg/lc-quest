@@ -220,7 +220,7 @@ function drawObjective(c, mode) {
   c.beginPath();
   for (let x = -52; x <= 52; x += 8) { c.moveTo(x, -128); c.lineTo(x, -114); }
   c.stroke();
-  // bague de grossissement verte (clin d'œil LabCollector) et son texte
+  // bague de grossissement verte (clin d'œil LabosSystem) et son texte
   c.fillStyle = charge ? '#ff7a3c' : '#8CC63F';
   c.fillRect(-88, -52, 176, 26);
   c.strokeStyle = DARK;
