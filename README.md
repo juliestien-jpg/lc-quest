@@ -63,7 +63,6 @@ Phaser est distribué sous licence MIT : voir [vendor/LICENSE-phaser.md](vendor/
 ---
 
 ## English summary
-
 LabosSystem Quest is a paper-cutout style web platformer built with Phaser 3. Lumi, LabosSystem's green microscope, travels through lab worlds to recover the add-ons scattered by the Great Mess. All graphics and sounds are generated in code; there is no build step and no server code.
 
 - **Play online:** https://juliestien-jpg.github.io/lc-quest/
